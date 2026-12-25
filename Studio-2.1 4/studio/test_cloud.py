@@ -1,0 +1,73 @@
+import unittest
+from unittest.mock import patch
+import json
+import secrets
+try:
+    import mongomock
+    from cloud import create_app
+    from cloud_store import Workspace
+except ImportError:
+    mongomock = None
+
+
+@unittest.skipUnless(mongomock, 'Install requirements.txt and mongomock')
+class CloudTest(unittest.TestCase):
+    def setUp(self):
+        self.db = mongomock.MongoClient().studio
+        self.url = 'https://studio.example'
+        self.auth = ('author',secrets.token_hex(20))
+        self.restart()
+
+    def restart(self):
+        self.client = create_app(self.db,self.url,*self.auth).test_client()
+
+    def call(self, op, p=None, origin=None):
+        return self.client.post('/'+op, base_url=self.url, auth=self.auth,
+            headers={'Origin':origin or self.url,'X-Studio':'1'}, data=json.dumps(p or {}))
+
+    def test_login(self):
+        self.assertEqual(self.client.get('/',base_url=self.url).status_code,401)
+        self.assertEqual(self.client.get('/',base_url=self.url,auth=('bad','bad')).status_code,401)
+        self.assertEqual(self.call('tree',origin='https://wrong.example').status_code,403)
+        self.assertEqual(self.call('tree').json,[])
+
+    def test_restart_backup(self):
+        i=self.call('new',dict(kind='프로젝트',title='test')).json
+        n=self.call('new',dict(id=i,kind='회차',title='1화')).json
+        self.assertEqual(self.call('save',dict(id=n,title='1화',body='시험',revision=0)).status_code,200)
+        name=self.call('archive-save',dict(project=i)).json
+        self.restart()
+        self.assertEqual(self.call('read',dict(id=n)).json['body'],'시험')
+        self.assertEqual(self.call('archive-list').json[0]['name'],name)
+        self.assertEqual(self.call('archive-restore',dict(name=name)).status_code,200)
+        self.assertEqual(len(self.call('tree').json),4)
+
+    def test_race_and_failure(self):
+        first=Workspace(self.db)
+        first.load()
+        self.call('new',dict(kind='프로젝트',title='kept'))
+        with self.assertRaises(ValueError):
+            first.publish()
+        with patch.object(Workspace,'publish',side_effect=RuntimeError):
+            self.assertEqual(self.call('new',dict(kind='프로젝트',title='lost')).status_code,503)
+        self.assertEqual([r['title'] for r in self.call('tree').json],['kept'])
+
+    def test_chat_survives_update(self):
+        i=self.call('new',dict(kind='프로젝트',title='test')).json
+        k='chat-'+'b'*32
+        entry=dict(node=i,kind=k,revision=0,value=dict(updated='2026',turns=[
+            dict(question='질문',answer='정원',engine='Groq',sources=[])]))
+        self.assertEqual(self.call('prod-put',entry).status_code,200)
+        self.restart()
+        self.assertEqual(self.call('prod-chats',dict(project=i)).json[0]['kind'],k)
+        self.assertEqual(self.call('prod-get',dict(node=i,kind=k)).json['value'],entry['value'])
+        self.assertEqual(self.client.get('/healthz').headers['X-Writer-Studio-Version'],'2.1')
+
+    def test_library(self):
+        first=self.call('new',dict(kind='프로젝트',title='first')).json
+        self.call('new',dict(kind='프로젝트',title='second'))
+        chapter=self.call('new',dict(kind='회차',id=first,title='c',body='원고')).json
+        self.call('new',dict(kind='장면',id=chapter,title='s',body='세 글자'))
+        result=self.call('prod-shelf').json
+        self.assertEqual(result[1],dict(id=first,title='first',chars=6,episodes=1,scenes=1))
+        self.assertEqual(result[0]['chars'],0)

@@ -519,9 +519,9 @@ const production=(()=>{
     })
     make(main,'h3','AI 및 저장')
     const status=await api('ai-status',{project:root})
-    make(main,'p',(status.mac?'Mac 기기 내 모델 사용 가능':'Mac 모델 미연결')+' · '+(status.cloud?'OpenAI 키 설정됨':'OpenAI 키 없음'))
-    make(main,'p','OpenAI '+status.calls+'회 · '+status.tokens+' 토큰 · 추정 $'+status.cost.toFixed(5))
-    make(main,'small',document.documentElement.dataset.cloud?'작품과 백업은 Render를 통해 MongoDB Atlas에 저장됩니다. OpenAI 키는 Render 환경 변수에서 관리하며 전송 전 매번 동의가 필요합니다.':'키는 서버의 .env에서 관리합니다. OpenAI 요청은 전송 미리보기에서 매번 동의해야 합니다. 작품은 이 컴퓨터의 data/studio.sqlite에 저장됩니다.')
+    make(main,'p',(status.mac?'Mac 기기 내 모델 사용 가능':'Mac 모델 미연결')+' · '+(status.cloud?status.provider+' 키 설정됨':'외부 AI 키 없음'))
+    make(main,'p','외부 AI '+status.calls+'회 · '+status.tokens+' 토큰 · OpenAI만 추정 $'+status.cost.toFixed(5))
+    make(main,'small',document.documentElement.dataset.cloud?'작품과 백업은 Render를 통해 MongoDB Atlas에 저장됩니다. AI 키는 Render 환경 변수에서 관리하며 전송 전 매번 동의가 필요합니다.':'키는 서버의 .env에서 관리합니다. 외부 AI 요청은 전송 미리보기에서 매번 동의해야 합니다. 작품은 이 컴퓨터의 data/studio.sqlite에 저장됩니다.')
     const row2=make(main,'div','','row')
     btn(row2,'백업 및 복구',()=>panel('백업 및 복구',archives))
   }

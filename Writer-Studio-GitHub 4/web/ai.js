@@ -60,16 +60,16 @@ const writerAI=(()=>{
     const s=await api('ai-status',{project:id})
     if(root!==id)return
     available=s
-    $('connection').textContent=s.mac?'● Mac AI 사용 가능':s.cloud?'OpenAI 키 설정됨':'AI 미연결 · 원고 검색 가능'
+    $('connection').textContent=s.mac?'● Mac AI 사용 가능':s.cloud?s.provider+' 키 설정됨':'AI 미연결 · 원고 검색 가능'
     $('retrievalMode').options[1].disabled=!s.neural
     if(!s.neural)$('retrievalMode').value='keyword'
     const old=engine.value
     engine.replaceChildren()
     if(s.mac)engine.add(new Option('Mac · 기기 내 처리','Mac'))
-    if(s.cloud)engine.add(new Option('OpenAI · '+s.model,'OpenAI'))
+    if(s.cloud)engine.add(new Option(s.provider+' · '+s.model,s.provider))
     if(!engine.options.length)engine.add(new Option('원고 검색만 가능','검색'))
     if([...engine.options].some(o=>o.value===old))engine.value=old
-    $('metrics').textContent=(s.cloud?'OpenAI 누적 '+s.calls+'회 · '+s.tokens+' 토큰 · 약 $'+s.cost.toFixed(5):'OpenAI 키 없음 · 서버에 OPENAI_API_KEY 설정')+(s.mac?' · Mac 처리는 외부 전송 없음':' · Mac 모델 사용 불가')
+    $('metrics').textContent=(s.cloud?'외부 AI 누적 '+s.calls+'회 · '+s.tokens+' 토큰 · '+(s.provider==='Groq'?'Groq 요금제 및 한도 확인':'OpenAI 약 $'+s.cost.toFixed(5)):'AI 키 없음 · Render에 GROQ_API_KEY 설정')+(s.mac?' · Mac 처리는 외부 전송 없음':' · Mac 모델 사용 불가')
   }
   function switchMode(k){
     clear()
@@ -90,7 +90,7 @@ const writerAI=(()=>{
     $('localReview').textContent=k==='말투 분석'?'대사 통계 보기':'기본 규칙 점검'
     engine.disabled=k==='원고 검색'
     $('runAI').hidden=engine.value==='검색'&&k!=='원고 검색'
-    $('runAI').textContent=k==='원고 검색'?'작품 검색':engine.value==='OpenAI'?'전송 범위 확인':'기기에서 분석'
+    $('runAI').textContent=k==='원고 검색'?'작품 검색':['Groq','OpenAI'].includes(engine.value)?'전송 범위 확인':'기기에서 분석'
     if($('runAI').hidden)state.textContent='AI 모델이 연결되지 않았습니다. 원고 검색과 기본 규칙 점검을 이용할 수 있습니다.'
     $('aiPage').scrollTop=0
   }
@@ -258,13 +258,13 @@ const writerAI=(()=>{
       async function generate(){
         if(ticket!==seq)return
         state.textContent=how+' 분석 중…'
-        const result=await api('ai-run',{...req,token:plan.token,consent:how==='OpenAI'})
+        const result=await api('ai-run',{...req,token:plan.token,consent:['Groq','OpenAI'].includes(how)})
         if(ticket!==seq)return
         render(plan,result,req)
-        if(how==='OpenAI')await refresh()
+        if(['Groq','OpenAI'].includes(how))await refresh()
       }
-      if(how==='OpenAI'){
-        state.textContent='아래 요청과 자료를 OpenAI로 보냅니다. API 요금이 발생할 수 있습니다.'
+      if(['Groq','OpenAI'].includes(how)){
+        state.textContent=how==='Groq'?'아래 요청과 원고를 Groq로 보냅니다. Free 플랜인지 확인하세요. 유료 계정은 과금될 수 있습니다.':'아래 요청과 자료를 OpenAI로 보냅니다. API 요금이 발생할 수 있습니다.'
         el(out,'pre',plan.task.instructions+'\n'+plan.task.input)
         button(out,'동의하고 이번 요청 전송',generate,'danger')
       }else await generate()
@@ -314,7 +314,7 @@ const writerAI=(()=>{
   $('clearChat').onclick=()=>{chat=[];chatLog();clear()}
   $('retrievalMode').onchange=clear
   engine.onchange=()=>{const q=input.value;switchMode(mode);input.value=q}
-  for(const e of [input,preset,$('useSelected')])e.oninput=()=>{if(engine.value==='OpenAI')clear()}
+  for(const e of [input,preset,$('useSelected')])e.oninput=()=>{if(['Groq','OpenAI'].includes(engine.value))clear()}
   for(const k of ['AI 채팅','충돌 감지','문장 교정','말투 분석']){
     button($('assistLinks'),k,async()=>{
       if(busy)return
@@ -322,7 +322,7 @@ const writerAI=(()=>{
       switchMode(k)
     })
   }
-  return {saved,reset,reader:async()=>{await $('assistant').onclick();switchMode('독자 시점')}}
+  return {saved,reset,provider:()=>available?.provider,reader:async()=>{await $('assistant').onclick();switchMode('독자 시점')}}
 })()
 
 // One in-memory review per project and mode. No manuscripts in browser storage.
@@ -355,12 +355,12 @@ const writerAI=(()=>{
   const controls=make(dlg,'div','','row')
   const progress=make(dlg,'progress')
   const results=make(dlg,'div')
-  let job,active=false,stop=false
+  let job,active=false,stop=false,cloudReady=false
   function btn(parent,text,fn,cls=''){
     const b=make(parent,'button',text,cls)
     b.onclick=async()=>{
       b.disabled=true
-      try{await fn()}catch(e){msg.textContent=e.message}
+      try{await fn()}catch(e){msg.textContent=e.message;msg.scrollIntoView({block:'nearest'})}
       finally{b.disabled=false}
     }
     return b
@@ -383,9 +383,14 @@ const writerAI=(()=>{
     progress.hidden=start.hidden=true
     q.value=job?.req.question||''
     engine.replaceChildren()
-    engine.add(new Option('OpenAI · 유료','OpenAI'))
-    if(!['설정 추출','AI 채팅','독자 시점'].includes(mode.value))engine.add(new Option('기본 점검 · 외부 전송 없음','검색'))
+    engine.add(new Option(cloudReady==='Groq'?'Groq · 무료 한도 확인':cloudReady?'OpenAI · 유료':'AI 키 없음',cloudReady||''))
+    engine.options[0].disabled=!cloudReady
+    if(!['AI 채팅','독자 시점'].includes(mode.value))engine.add(new Option('기본 점검 · 외부 전송 없음','검색'))
     engine.value=job?.req.engine||engine.options[engine.length-1].value
+    labelAction()
+    prepare.disabled=!cloudReady&&engine.length===1
+    if(mode.value==='설정 추출')note.textContent+=' 기본 점검은 발화자 이름과 일부 장소·조직·사건 표현만 찾습니다.'
+    if(!cloudReady)msg.textContent=prepare.disabled?'이 기능은 AI 연결이 필요합니다. Render → Environment에서 GROQ_API_KEY를 설정하고 재배포하세요.':'AI 키 없음 · 기본 점검으로 실행할 수 있습니다.'
     if(job){
       job.reports.forEach((r,i)=>card(r,i))
       status()
@@ -399,10 +404,10 @@ const writerAI=(()=>{
     progress.value=n
     msg.textContent=(n===plan.count?'완료':active?'분석 중':'대기')+' · '+n+' / '+plan.count+'구간 · '+reports.reduce((s,r)=>s+r.result.findings.length,0)+'건'
     note.textContent=plan.chars.toLocaleString()+'자 · '+plan.titles.length+'개 제목 · '+plan.titles.slice(0,5).join(', ')+(plan.titles.length>5?' 외':'')+
-      (req.engine==='OpenAI'?'\nOpenAI에 전체 대상 본문과 제목, 요청, 이전 분석 요약'+(['독자 시점','오류 탐지','문장 교정'].includes(req.mode)?'':' 및 관련 설정(이미지 제외)')+(req.history?' 및 직전 질의응답':'')+'을 구간별로 전송합니다. 남은 유료 요청 '+(plan.count-n)+'회. 중복 문맥도 과금될 수 있습니다.':'\nOpenAI 전송 없음.')+
+      (['Groq','OpenAI'].includes(req.engine)?'\n'+req.engine+'에 전체 대상 본문과 제목, 요청, 이전 분석 요약'+(['독자 시점','오류 탐지','문장 교정'].includes(req.mode)?'':' 및 관련 설정(이미지 제외)')+(req.history?' 및 직전 질의응답':'')+'을 구간별로 전송합니다. 남은 요청 '+(plan.count-n)+'회. 무료 한도 확인 · 유료 플랜은 과금될 수 있습니다.':'\n외부 AI 전송 없음.')+
       '\n같은 탭에서 중단·재개 가능 · 새로고침하면 결과가 사라집니다. 원고나 설정 변경 후에는 새 분석이 필요합니다.'
-    start.hidden=active||n===plan.count
-    start.textContent=req.engine==='OpenAI'?'전송 및 과금에 동의하고 '+(n?'이어하기':'시작'):(n?'이어하기':'점검 시작')
+    start.hidden=active||n===plan.count||(req.engine!=='검색'&&req.engine!==cloudReady)
+    start.textContent=['Groq','OpenAI'].includes(req.engine)?'전송에 동의하고 '+(n?'이어하기':'시작'):(n?'이어하기':'점검 시작')
   }
   async function open(src,quote){
     if(active)return
@@ -466,11 +471,13 @@ const writerAI=(()=>{
     if(mode.value==='AI 채팅'&&job?.reports.length===job?.plan?.count&&job&&confirm('직전 질문과 최종 답변 일부를 후속 질문의 문맥으로 포함할까요?')){
       req.history=(job.req.question+'\n'+job.reports.at(-1).result.answer).slice(0,1800)
     }
+    msg.textContent='분석 범위를 확인하는 중…'
     const plan=await api('ai-book-plan',req)
-    if(req.engine==='OpenAI'&&!plan.cloud)throw Error('Render 환경 변수 OPENAI_API_KEY가 필요합니다.')
+    if(['Groq','OpenAI'].includes(req.engine)&&plan.provider!==req.engine)throw Error('AI 설정이 변경되었습니다. 새로고침하세요.')
     if(root!==req.project||mode.value!==req.mode||!dlg.open)return
     jobs.set(key(),{req,plan,reports:[]})
     display()
+    if(req.engine==='검색')start.click()
   })
   const start=btn(controls,'시작',async()=>{
     if(active||!job)return
@@ -482,8 +489,16 @@ const writerAI=(()=>{
     try{
       while(!stop&&reports.length<plan.count){
         status()
+        if(req.engine==='Groq'&&reports.length>0){
+          for(let left=45;left>0&&!stop;left--){
+            msg.textContent='Groq 요청 간격 조절 중 · '+reports.length+' / '+plan.count+'구간 · '+left+'초 후 계속'
+            await new Promise(resolve=>setTimeout(resolve,1000))
+          }
+          if(stop)break
+          status()
+        }
         const r=await api('ai-book-step',{...req,index:reports.length,stamp:plan.stamp,
-          consent:req.engine==='OpenAI',memory:reports.at(-1)?.result.answer||''})
+          consent:['Groq','OpenAI'].includes(req.engine),memory:reports.at(-1)?.result.answer||''})
         reports.push(r)
         card(r,reports.length-1)
       }
@@ -493,10 +508,16 @@ const writerAI=(()=>{
   const pause=btn(controls,'현재 구간 후 중지',()=>{stop=true;msg.textContent='현재 요청 완료 후 중지합니다.'})
   pause.hidden=true
   dlg.onclose=()=>{stop=true}
+  function labelAction(){
+    prepare.textContent=engine.value==='검색'?'전체 기본 점검 시작':'새 분석 범위 확인'
+    start.hidden=!job||engine.value!==job.req.engine||job.reports.length===job.plan.count
+  }
+  engine.onchange=labelAction
   mode.onchange=display
   btn($('modeBar'),'작품 전체 분석',async()=>{
     if(active)throw Error('마지막 요청 처리 중입니다. 잠시 후 다시 여세요.')
     await flush()
+    cloudReady=writerAI.provider()
     $('aiBox').close()
     display()
     dlg.showModal()

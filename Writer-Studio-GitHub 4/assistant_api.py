@@ -1,4 +1,4 @@
-import dialogue, embeddings
+import dialogue, embeddings, groq_provider
 from continuity import checks as continuity_checks
 from production import reader
 from checks import proof, contradictions, speech, continuity
@@ -44,16 +44,33 @@ def key():
             if line.startswith('OPENAI_API_KEY='):return line.split('=',1)[1].strip().strip('"').strip("'")
     return ''
 
+def provider():
+    return 'Groq' if groq_provider.key() else 'OpenAI' if key() else ''
+
+def generate_cloud(db,project,engine,task):
+    if not engine or engine!=provider():
+        raise ValueError('AI 설정이 바뀌었습니다. 새로고침 후 전송 대상을 확인하세요.')
+    if engine=='Groq':
+        raw,usage=groq_provider.generate(task,FORMAT)
+        model=groq_provider.MODEL
+    else:
+        raw,usage=openai(task)
+        model=MODEL
+    inp,out=usage.get('input_tokens',0),usage.get('output_tokens',0)
+    with db:db.execute('INSERT INTO ai_usage(project,model,input,output,cost) VALUES(?,?,?,?,?)',
+                       (project,model,inp,out,0 if engine=='Groq' else (inp*.25+out*2)/1e6))
+    return raw
+
 def status(db,project):
     try:
         ready=subprocess.check_output([BINARY,'check'],timeout=6,stderr=subprocess.DEVNULL).strip()==b'ready'
     except (OSError,subprocess.SubprocessError):ready=False
     usage=db.execute('SELECT count(*),coalesce(sum(input+output),0),coalesce(sum(cost),0) FROM ai_usage WHERE project=?',(project,)).fetchone()
-    return dict(neural=embeddings.available(),mac=ready,cloud=bool(key()),model=MODEL,calls=usage[0],tokens=usage[1],cost=usage[2])
+    return dict(neural=embeddings.available(),mac=ready,cloud=bool(provider()),provider=provider(),model=groq_provider.MODEL if groq_provider.key() else MODEL,calls=usage[0],tokens=usage[1],cost=usage[2])
 
 def build(db,p):
     mode=p['mode']
-    if mode not in TASKS or p['engine'] not in ('Mac','OpenAI','검색'):raise ValueError('작업을 확인하세요.')
+    if mode not in TASKS or p['engine'] not in ('Mac','OpenAI','Groq','검색'):raise ValueError('작업을 확인하세요.')
     if mode=='독자 시점':
         data=reader(db,p)
         p=dict(p,question='',history='')
@@ -82,7 +99,17 @@ def openai(task):
         with urllib.request.urlopen(request,timeout=90) as stream:
             res=json.load(stream)
     except urllib.error.HTTPError as e:
-        raise ValueError('OpenAI 요청 실패 HTTP '+str(e.code)+' · 키와 사용 한도를 확인하세요.') from None
+        try:
+            code=json.loads(e.read(65536)).get('error',{}).get('code')
+        except (ValueError,AttributeError,OSError):
+            code=None
+        hint={401:'Render의 OPENAI_API_KEY가 유효한지 확인하세요.',
+              403:'OpenAI 프로젝트의 모델 사용 권한을 확인하세요.',
+              429:'요청 한도에 도달했습니다. 잠시 후 이어서 실행하세요.',
+              400:'요청 형식이나 입력 길이를 확인하세요.'}.get(e.code,'잠시 뒤 다시 시도하세요.')
+        if code=='insufficient_quota':
+            hint='OpenAI API 잔액 또는 프로젝트 예산을 확인하세요.'
+        raise ValueError('OpenAI HTTP '+str(e.code)+' · '+hint) from None
     except OSError:
         raise ValueError('OpenAI 연결 실패 · 네트워크를 확인하세요.') from None
     text=next((part['text'] for msg in res.get('output',[]) for part in msg.get('content',[]) if part.get('type')=='output_text'),'')
@@ -166,17 +193,14 @@ def handle(db,op,p):
         raise ValueError('관련 근거가 없습니다.')
     if op!='ai-run' or p.get('token')!=plan['token']:raise ValueError('자료가 변경되었습니다. 전송 범위를 다시 확인하세요.')
     engine=p['engine']
-    if engine=='OpenAI' and (p.get('consent') is not True or not key()):raise ValueError('OpenAI 키와 전송 동의가 필요합니다.')
+    if engine in ('Groq','OpenAI') and (p.get('consent') is not True or engine!=provider()):raise ValueError('AI 연결과 전송 동의를 확인하세요.')
     voice=plan.get('voice','')
     if p['mode']=='말투 분석' and not voice:
         return dict(answer='대사 근거가 부족합니다. 따옴표가 포함된 대화 장면을 선택하세요.',findings=[],omitted=0)
     with lock:
         if plan['token'] in cache:return dict(cache[plan['token']],cached=True)
-    if engine=='OpenAI':
-        raw,usage=openai(plan['task'])
-        inp,out=usage.get('input_tokens',0),usage.get('output_tokens',0)
-        with db:db.execute('INSERT INTO ai_usage(project,model,input,output,cost) VALUES(?,?,?,?,?)',
-                           (p['project'],MODEL,inp,out,(inp*.25+out*2)/1e6))
+    if engine in ('Groq','OpenAI'):
+        raw=generate_cloud(db,p['project'],engine,plan['task'])
     elif engine=='Mac':
         ending=any(d['title'].endswith(' · 회차 끝') for d in plan['sources'])
         raw=local(dict(plan['task'],mode=p['mode'],ending='yes' if ending else 'no'))

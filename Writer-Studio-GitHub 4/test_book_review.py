@@ -55,3 +55,31 @@ class Review(unittest.TestCase):
         self.db.execute("UPDATE nodes SET body='아린은 비밀 통로를 사용했다.' WHERE id=2")
         result=self.step(self.plan('정보 추적'))['result']
         self.assertTrue(any(f['kind']=='정보 인지' for f in result['findings']))
+    def test_no_key(self):
+        self.db.execute("UPDATE nodes SET body='도윤이 말했다. “반갑습니다.”' WHERE id=2")
+        with patch.object(ai,'openai',side_effect=AssertionError):
+            found=self.step(self.plan('설정 추출'))['result']['findings']
+            self.assertEqual([x['name'] for x in found],['도윤'])
+            self.assertFalse(self.step(self.plan('오류 탐지'))['result']['findings'])
+            self.assertIn('조건',self.step(self.plan('오류 탐지'))['result']['stats'])
+
+    @patch.dict('os.environ',{'GROQ_API_KEY':'test-only','OPENAI_API_KEY':'unused'})
+    def test_groq(self):
+        import io,urllib.error
+        self.assertEqual(ai.status(self.db,1)['provider'],'Groq')
+        response=json.dumps(dict(choices=[dict(message=dict(content=json.dumps(dict(answer='확인',findings=[]))))],usage=dict(prompt_tokens=8,completion_tokens=4))).encode()
+        with patch.object(ai,'openai',side_effect=AssertionError),patch('urllib.request.urlopen') as send:
+            for mode in book.MODES:
+                req=dict(project=1,mode=mode,question='질문',index=0,engine='Groq')
+                req.update(stamp=ai.handle(self.db,'ai-book-plan',req)['stamp'])
+                with self.assertRaises(ValueError):self.step(req)
+                send.return_value=io.BytesIO(response)
+                self.assertEqual(self.step(dict(req,consent=True))['result']['answer'],'확인')
+                self.assertEqual(send.call_args.args[0].host,'api.groq.com')
+            self.assertEqual(send.call_count,9)
+            p=dict(project=1,node=2,engine='Groq',mode='AI 채팅',question='아린',start=0)
+            p.update(token=ai.handle(self.db,'ai-preview',p)['token'],consent=True)
+            send.return_value=io.BytesIO(response)
+            self.assertEqual(ai.handle(self.db,'ai-run',p)['answer'],'확인')
+            send.side_effect=urllib.error.HTTPError('test',429,'limited',{},None)
+            with self.assertRaisesRegex(ValueError,'429'):self.step(dict(req,consent=True))

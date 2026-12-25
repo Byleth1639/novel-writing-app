@@ -208,7 +208,7 @@ def retrieve(db,p):
         ranked.sort(key=lambda pair:(sequence.get(pair[0].get('node'),-1),pair[0].get('pos',0))
                     if 'node' in pair[0] and mentioned.issubset(pair[1]) else (-1,-1),reverse=True)
     sources=list(focus)
-    budget={'Mac':1550,'OpenAI':6500}.get(p.get('engine'),18000)-sum(len(d['text']) for d in focus)
+    budget={'Mac':1550,'OpenAI':6500,'Groq':4100}.get(p.get('engine'),18000)-sum(len(d['text']) for d in focus)
     if mode=='충돌 감지':
         ranked.sort(key=lambda item:'uid' not in item[0])
         # Reserve room for an earlier passage even with many matching profiles.

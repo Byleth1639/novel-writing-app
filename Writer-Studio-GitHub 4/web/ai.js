@@ -324,3 +324,181 @@ const writerAI=(()=>{
   }
   return {saved,reset,reader:async()=>{await $('assistant').onclick();switchMode('독자 시점')}}
 })()
+
+// One in-memory review per project and mode. No manuscripts in browser storage.
+;(()=>{
+  const modes=['설정 추출','충돌 감지','오류 탐지','복선 분석','정보 추적','말투 분석','문장 교정','AI 채팅','독자 시점']
+  const jobs=new Map()
+  const make=(parent,tag,text='',cls='')=>{
+    const e=document.createElement(tag)
+    e.textContent=text
+    e.className=cls
+    parent.append(e)
+    return e
+  }
+  const dlg=make(document.body,'dialog','','book-review')
+  const top=make(dlg,'div','','row')
+  make(top,'h2','작품 전체 분석')
+  const msg=make(dlg,'p')
+  msg.setAttribute('role','status')
+  const row=make(dlg,'div','','row')
+  const mode=make(row,'select')
+  mode.setAttribute('aria-label','전체 분석 유형')
+  modes.forEach(k=>mode.add(new Option(k)))
+  const engine=make(row,'select')
+  engine.setAttribute('aria-label','전체 분석 방식')
+  const q=make(dlg,'textarea')
+  q.rows=2
+  q.maxLength=750
+  q.placeholder='추가 요청 또는 작품 전체에 대한 질문'
+  const note=make(dlg,'p')
+  const controls=make(dlg,'div','','row')
+  const progress=make(dlg,'progress')
+  const results=make(dlg,'div')
+  let job,active=false,stop=false
+  function btn(parent,text,fn,cls=''){
+    const b=make(parent,'button',text,cls)
+    b.onclick=async()=>{
+      b.disabled=true
+      try{await fn()}catch(e){msg.textContent=e.message}
+      finally{b.disabled=false}
+    }
+    return b
+  }
+  btn(top,'닫기',()=>dlg.close())
+  function key(){return root+'|'+mode.value}
+  function lock(on){
+    active=on
+    mode.disabled=engine.disabled=q.disabled=on
+    pause.hidden=!on
+    start.hidden=on
+    prepare.hidden=on
+    results.inert=on
+  }
+  function display(){
+    results.replaceChildren()
+    job=jobs.get(key())
+    msg.textContent=''
+    note.textContent='원고 목록 순으로 분석합니다. 독자 시점은 회차와 장면만 읽습니다. 기본 점검은 규칙과 등록 인물의 대사 통계만 제공합니다.'
+    progress.hidden=start.hidden=true
+    q.value=job?.req.question||''
+    engine.replaceChildren()
+    engine.add(new Option('OpenAI · 유료','OpenAI'))
+    if(!['설정 추출','AI 채팅','독자 시점'].includes(mode.value))engine.add(new Option('기본 점검 · 외부 전송 없음','검색'))
+    engine.value=job?.req.engine||engine.options[engine.length-1].value
+    if(job){
+      job.reports.forEach((r,i)=>card(r,i))
+      status()
+    }
+  }
+  function status(){
+    const {plan,reports,req}=job
+    const n=reports.length
+    progress.hidden=false
+    progress.max=plan.count
+    progress.value=n
+    msg.textContent=(n===plan.count?'완료':active?'분석 중':'대기')+' · '+n+' / '+plan.count+'구간 · '+reports.reduce((s,r)=>s+r.result.findings.length,0)+'건'
+    note.textContent=plan.chars.toLocaleString()+'자 · '+plan.titles.length+'개 제목 · '+plan.titles.slice(0,5).join(', ')+(plan.titles.length>5?' 외':'')+
+      (req.engine==='OpenAI'?'\nOpenAI에 전체 대상 본문과 제목, 요청, 이전 분석 요약'+(['독자 시점','오류 탐지','문장 교정'].includes(req.mode)?'':' 및 관련 설정(이미지 제외)')+(req.history?' 및 직전 질의응답':'')+'을 구간별로 전송합니다. 남은 유료 요청 '+(plan.count-n)+'회. 중복 문맥도 과금될 수 있습니다.':'\nOpenAI 전송 없음.')+
+      '\n같은 탭에서 중단·재개 가능 · 새로고침하면 결과가 사라집니다. 원고나 설정 변경 후에는 새 분석이 필요합니다.'
+    start.hidden=active||n===plan.count
+    start.textContent=req.engine==='OpenAI'?'전송 및 과금에 동의하고 '+(n?'이어하기':'시작'):(n?'이어하기':'점검 시작')
+  }
+  async function open(src,quote){
+    if(active)return
+    dlg.close()
+    await flush()
+    await openNode(src.node)
+    const offset=Array.from(body.value).slice(0,src.pos).join('').length
+    if(!body.value.startsWith(src.text,offset))throw Error('원고가 바뀌었습니다.')
+    const at=offset+src.text.indexOf(quote)
+    body.focus()
+    body.setSelectionRange(at,at+quote.length)
+  }
+  function card(report,i){
+    const {sources,result}=report
+    const src=sources[0]
+    const entry=make(results,'details')
+    results.prepend(entry)
+    make(entry,'summary',(i+1)+'. '+src.title+' · '+result.findings.length+'건')
+    entry.open=i===job.plan.count-1
+    if(result.answer)make(entry,'pre',(job.req.mode==='독자 시점'?'주관적 독자 반응':'AI 누적 분석 · 원문 확인 필요')+'\n'+result.answer)
+    if(result.stats)make(entry,'pre',result.stats)
+    if(result.omitted)make(entry,'small','근거 부족 등으로 제외 '+result.omitted+'건')
+    for(const f of result.findings){
+      const c=make(entry,'div','','finding')
+      make(c,'b',f.kind+' · '+f.name)
+      make(c,'pre','“'+f.quote+'”')
+      make(c,'p',f.reason)
+      if(f.replacement)make(c,'pre','→ '+f.replacement)
+      btn(c,'원문 보기',()=>open(src,f.quote).catch(e=>alert(e.message)))
+      if(['복선 분석','정보 추적','설정 추출'].includes(job.req.mode)){
+        const pick=make(c,'select')
+        for(const k of ['인물','세계관','상태','관계','사건','복선','정보'])pick.add(new Option(k))
+        pick.value=f.kind
+        if(!pick.value)pick.value='세계관'
+        btn(c,'등록안 검토',()=>studio.propose(pick.value,f,src))
+      }
+      if(job.req.mode==='문장 교정')btn(c,'이 교정 수락',async()=>{
+        if(src.text.indexOf(f.quote)!==src.text.lastIndexOf(f.quote))throw Error('반복 구절은 원문에서 개별 선택해 주세요.')
+        const doc=await api('read',{id:src.node})
+        if(doc.revision!==(job.edited?.[doc.id]??src.revision))throw Error('원고가 변경되었습니다. 다시 분석하세요.')
+        const at=doc.body.indexOf(f.quote)
+        if(at<0||at!==doc.body.lastIndexOf(f.quote))throw Error('구절이 없거나 중복됩니다. 원문에서 확인하세요.')
+        const updated=doc.body.slice(0,at)+f.replacement+doc.body.slice(at+f.quote.length)
+        const saved=await api('save',{...doc,body:updated,backup:true})
+        job.edited??={}
+        job.edited[doc.id]=saved.revision
+        if(current.id===doc.id)await openNode(doc.id)
+        result.findings=result.findings.filter(x=>x!==f)
+        c.textContent='적용 완료 · 이전 버전에서 복원 가능'
+      },'primary')
+      btn(c,'제외',()=>{result.findings=result.findings.filter(x=>x!==f);c.remove();status()})
+    }
+    const refs=make(entry,'details')
+    make(refs,'summary','분석 원문 및 대조 자료')
+    for(const s of sources)make(refs,'pre',s.id+' · '+s.title+'\n'+s.text)
+  }
+  const prepare=btn(controls,'새 분석 범위 확인',async()=>{
+    if(active)return
+    if(job?.reports.length&&!confirm('이 유형의 이전 검토 결과를 새 분석으로 교체할까요?'))return
+    const req={project:root,mode:mode.value,question:q.value.trim(),engine:engine.value}
+    if(mode.value==='AI 채팅'&&job?.reports.length===job?.plan?.count&&job&&confirm('직전 질문과 최종 답변 일부를 후속 질문의 문맥으로 포함할까요?')){
+      req.history=(job.req.question+'\n'+job.reports.at(-1).result.answer).slice(0,1800)
+    }
+    const plan=await api('ai-book-plan',req)
+    if(req.engine==='OpenAI'&&!plan.cloud)throw Error('Render 환경 변수 OPENAI_API_KEY가 필요합니다.')
+    if(root!==req.project||mode.value!==req.mode||!dlg.open)return
+    jobs.set(key(),{req,plan,reports:[]})
+    display()
+  })
+  const start=btn(controls,'시작',async()=>{
+    if(active||!job)return
+    const {req,plan,reports}=job
+    if(req.question!==q.value.trim()||req.engine!==engine.value)throw Error('변경한 조건으로 새 분석 범위를 확인하세요.')
+    stop=false
+    lock(true)
+    let error=''
+    try{
+      while(!stop&&reports.length<plan.count){
+        status()
+        const r=await api('ai-book-step',{...req,index:reports.length,stamp:plan.stamp,
+          consent:req.engine==='OpenAI',memory:reports.at(-1)?.result.answer||''})
+        reports.push(r)
+        card(r,reports.length-1)
+      }
+    }catch(e){error=e.message}
+    finally{lock(false);status();if(error)msg.textContent+=' · '+error}
+  },'primary')
+  const pause=btn(controls,'현재 구간 후 중지',()=>{stop=true;msg.textContent='현재 요청 완료 후 중지합니다.'})
+  pause.hidden=true
+  dlg.onclose=()=>{stop=true}
+  mode.onchange=display
+  btn($('modeBar'),'작품 전체 분석',async()=>{
+    if(active)throw Error('마지막 요청 처리 중입니다. 잠시 후 다시 여세요.')
+    await flush()
+    $('aiBox').close()
+    display()
+    dlg.showModal()
+  },'primary')
+})()

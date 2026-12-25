@@ -160,3 +160,12 @@ ins{background:#ccf0de;color:#144b35}
 #tree{min-height:65px}
 
 #batch{max-width:650px;overflow-wrap:anywhere}#changeList{overflow:auto;max-height:45vh}#batch form{text-align:right}
+.book-review{width:min(920px,94vw);max-height:90vh;overflow:auto}
+.book-review .row{flex-wrap:wrap;gap:8px}
+.book-review textarea,.book-review progress{width:100%;margin-top:12px}
+.book-review pre,.book-review p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-family:inherit}
+.book-review details{border-top:1px solid var(--border);padding:12px 4px}
+.book-review summary{cursor:pointer;font-weight:600}
+.book-review .finding{padding:12px;margin:10px 0;background:var(--side)}
+.book-review button{margin:3px}
+.book-review [hidden]{display:none!important}

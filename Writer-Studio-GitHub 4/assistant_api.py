@@ -147,6 +147,9 @@ def supported_conflict(f,plan,node,existing):
     return True
 
 def handle(db,op,p):
+    if op in ("ai-book-plan","ai-book-step"):
+        import book_review
+        return book_review.run(db,op,p)
     if op=='ai-progress':return embeddings.progress(p['project'])
     if op=='ai-status':return status(db,p['project'])
     with db:plan=build(db,p)

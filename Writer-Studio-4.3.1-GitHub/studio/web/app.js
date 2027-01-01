@@ -444,16 +444,15 @@ const shelf=(()=>{
     if(sort==='title')shown.sort((a,b)=>a.title.localeCompare(b.title,'ko',{numeric:true}))
     if(sort==='length')shown.sort((a,b)=>b.chars-a.chars)
     const list=$('bookList')
+    shelfArt.reset()
     list.replaceChildren()
     $('shelfCount').textContent=String(shown.length).padStart(2,'0')
     for(const b of shown){
       const item=document.createElement('button')
       item.className='bookLine'
       item.innerHTML='<i class="binding" aria-hidden="true"></i><span class="bookName"></span><span class="bookInfo"></span><span class="lastRead"></span><svg class="si"><use href="#arrowIcon"/></svg>'
-      item.querySelector('.binding').style.setProperty('--cloth',['#455e55','#9e4d30','#445372','#8a6c48','#533d47'][(b.id-1)%5])
       const cover=item.querySelector('.binding')
-      const hue=[...String(b.genre||b.id)].reduce((n,c)=>(n*31+c.codePointAt(0))%360,0)
-      cover.style.setProperty('--cloth','hsl('+((hue+155)%360)+' 26% 27%)')
+      shelfArt.cover(cover,b)
       const title=document.createElement('strong')
       title.translate=false
       title.textContent=b.title
@@ -1028,7 +1027,13 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&document.documentElement.
   const disc=(color,x,y,r)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill()}
   const shape=(color,d)=>{c.fillStyle=color;c.fill(new Path2D(d))}
   const grad=(a,b,y=0,end=510)=>{const g=c.createLinearGradient(0,y,0,end);g.addColorStop(0,a);g.addColorStop(1,b);return g}
-  const [top,low,ink]=[['#123738','#c5d69a','#0c2627'],['#372c4b','#ff925b','#191c30'],['#151838','#b8789f','#1c1832'],['#687391','#fec6b4','#303149'],['#529bb1','#fff2cd','#174556'],['#162437','#809499','#091524']][i]
+  const [top,low,ink]=[['#123738','#c5d69a','#0c2627'],['#372c4b','#ff925b','#191c30'],['#151838','#b8789f','#1c1832'],['#687391','#fec6b4','#303149'],['#529bb1','#fff2cd','#174556'],['#162437','#809499','#091524'],
+   ['#443354','#eb9667','#242135'],['#26152c','#fa9252','#151124'],['#162846','#ef9383','#14162c'],
+   ['#cb7486','#f9c695','#482843'],['#4c99ae','#fee49c','#163845'],['#251930','#ae4c4f','#1c1625'],
+   ['#63878c','#fbd782','#392932'],['#503039','#d5a167','#271c25'],['#081d39','#43adbb','#091e32'],
+   ['#52172b','#ebb267','#260b22'],['#427979','#d6b283','#302d32'],['#b39b88','#ecd8a6','#211b25'],
+   ['#d3c6ae','#e8cf9c','#1f373a'],['#382c47','#ffc891','#221b30'],['#101630','#584780','#27203f'],
+   ['#af6070','#f5a680','#382744'],['#5f99a0','#ffe8ac','#30483b'],['#392d49','#bd695b','#161527']][i]
   rect(grad(top,low),0,0,800,510)
   const ridge=(y,col,amp=35)=>{
    c.beginPath();c.moveTo(0,510)
@@ -1042,7 +1047,159 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&document.documentElement.
     shape(col,'M'+x+' '+z+'l'+w+' '+h*.13+'l-'+w+' -'+h*.03+'l-'+w+' '+h*.03+'Z')
    }
   }
-  if(i===0||i===5){
+  // New panoramic illustrations share a paper grain and a limited ink palette.
+  const paper='#fff0cd',gold='#ffc36d',red='#d44737'
+  const line=(color,d,w=2)=>{c.strokeStyle=color;c.lineWidth=w;c.stroke(new Path2D(d))}
+  const stars=()=>{for(let n=0;n<240;n++)disc(paper,rand()*800,rand()*325,rand()*1.7)}
+  const birds=(x,y)=>{for(let j=0;j<5;j++)line(ink,'M'+(x+j*34)+' '+(y+rand()*39)+'q8 -2 13 6q5 -11 15 -9',2)}
+  function city(y){
+   for(let j=0;j<3;j++)for(let x=-10;x<810;){
+    const h=y+100*j+rand()*138,w=23+rand()*62
+    c.globalAlpha=.45+.25*j;rect(ink,x,h,w,510-h);c.globalAlpha=1
+    for(let u=x+7;u<x+w-6;u+=12)for(let v=h+12;v<485;v+=18)if(rand()<.21)rect(rand()<.5?gold:paper,u,v,5,8)
+    x+=w+2
+   }
+  }
+  function sea(y){
+   rect(grad(low,ink,y,510),0,y,800,510-y)
+   for(let n=0;n<900;n++)rect('#fff5cd55',rand()*800,y+rand()*(510-y),rand()*46,1+rand())
+  }
+  function petals(x,y,color){
+   c.save();c.translate(x,y)
+   for(let j=0;j<6;j++){c.rotate(Math.PI/3);disc(color,13,0,10)}
+   disc(gold,0,0,7);c.restore()
+  }
+  if(i===6){ // Citadel
+   stars();disc(paper,421,185,127);ridge(303,'#616689');ridge(389,ink)
+   for(const [x,y,w] of [[255,240,52],[308,180,72],[380,126,62],[444,220,85],[512,171,44]]){
+    rect(ink,x,y,w,415-y)
+    shape(ink,'M'+(x-8)+' '+y+'l'+(w/2+8)+' -78l'+(w/2+8)+' 78z')
+    for(let j=x+12;j<x+w-6;j+=18)rect(gold,j,y+23,5,18)
+   }
+   shape(gold,'M381 398V338a22 22 0 0 1 44 0v60L540 510H277Z')
+   for(let n=0;n<32;n++)pine(n%2?rand()*236:580+rand()*220,510,rand()*264,ink)
+  }else if(i===7){ // The boulevard
+   disc('#ef6144',390,208,133);city(136)
+   shape(ink,'M0 510V337H800V510Z')
+   shape('#ab5145','M329 337H440L756 510H30Z')
+   for(let n=0;n<340;n++)rect('#ffb57a6b',rand()*800,345+rand()*165,rand()*127,2)
+   for(const x of [214,578]){rect(ink,x,42,9,397);rect(ink,x-15,78,39,155);rect(red,x-11,84,31,143);for(let y=96;y<215;y+=30)rect(gold,x-4,y,17,18)}
+   disc(ink,391,262,15);shape(ink,'M374 280Q391 269 408 280L417 362H366Z');rect(ink,377,353,10,47);rect(ink,397,353,10,47)
+  }else if(i===8){ // Radio telescope
+   stars();disc('#ffc994',570,110,54)
+   for(let j=0;j<4;j++)line('#ffe4cb66','M505 '+(119+j*21)+'Q459 '+(96+j*15)+' 456 '+(44+j*17),3)
+   ridge(355,'#545477');ridge(422,ink)
+   shape(ink,'M245 111Q269 399 531 295Z')
+   line(ink,'M245 111L455 94L531 295M455 94L359 237M314 456L369 279L431 456M302 375L427 375',9)
+   disc(ink,455,94,10);disc(red,455,94,5)
+  }else if(i===9){ // Blossom lane
+   disc(paper,456,184,98);ridge(315,'#997f93');ridge(369,'#594a61')
+   shape('#f4bd99','M410 342Q540 372 247 510H631Q447 409 410 342')
+   for(const x of [43,165,670,775]){
+    line(ink,'M'+x+' 510q-36 -275 80 -510',32)
+    line(ink,'M'+x+' 253q15 -75 -118 -165',15)
+   }
+   for(let j=0;j<400;j++){let x=rand()*800;petals(x,rand()*(45+Math.abs(x-410)*.51),['#a64d65','#df8492','#f9b4ae'][j%3])}
+   for(let j=0;j<120;j++)disc('#ffdccb',rand()*800,rand()*510,rand()*4)
+  }else if(i===10){ // Lighthouse
+   disc(paper,283,154,81);birds(430,65);sea(296)
+   shape(ink,'M0 465Q222 404 328 334L461 317L800 472V510H0Z')
+   shape(paper,'M381 138H429L450 337H360Z')
+   shape(red,'M375 207H436L442 255H368Z')
+   rect(ink,363,132,84,12);rect(ink,377,88,55,44);rect(gold,385,94,38,36)
+   shape(ink,'M361 88L404 49L448 88Z');rect(ink,397,293,16,41)
+  }else if(i===11){ // Long stairs
+   disc('#eead79',400,172,94)
+   for(let j=0;j<14;j++){let w=55+j*j*2;rect(ink,400-w,266+j*19,w*2,20);rect('#cf8869',400-w,266+j*19,w*2,2)}
+   for(const x of [0,100,199,547,642,749]){rect(ink,x,0,56,510);rect('#79566a',x+46,0,8,510)}
+   disc(ink,407,182,13);shape(ink,'M398 195L416 195L435 267H379Z')
+  }else if(i===12){ // Airship
+   disc(paper,285,172,127);ridge(361,'#9d6659');ridge(460,ink)
+   for(let j=0;j<26;j++)rect('#fff8dc80',rand()*800,rand()*378,64+rand()*170,3)
+   shape(ink,'M622 186L706 131V261L622 216Q351 313 192 200Q339 64 622 186')
+   line(gold,'M195 201Q359 131 624 197M195 201Q369 273 624 203M195 201H624M344 242L362 289H461L484 236',3)
+   rect(ink,344,269,134,28);for(let x=356;x<470;x+=18)rect(gold,x,277,10,8)
+  }else if(i===13){ // Library
+   shape(paper,'M243 510V224a157 157 0 1 1 314 0V510Z')
+   for(const x of [0,580])for(let y=0;y<510;y+=89){
+    rect(ink,x,y,220,89)
+    for(let u=x+4;u<x+208;u+=18){let h=38+rand()*45;rect(['#b56346','#986443','#536864','#976140'][Math.floor(rand()*4)],u,y+82-h,15,h);rect(gold,u,y+87-h,15,2)}
+   }
+   rect(ink,396,61,8,300);rect(ink,243,226,314,8)
+   rect(ink,0,411,800,99);shape('#d9a568','M245 353Q323 325 400 375Q477 330 555 353L528 412H273Z')
+   line(ink,'M400 374V412',3)
+  }else if(i===14){ // Ring gate
+   stars();ridge(344,'#477587');ridge(397,ink)
+   for(let j=0;j<5;j++){c.beginPath();c.arc(400,235,158-j*10,0,2*Math.PI);c.strokeStyle=j===0?paper:'#95f4ed80';c.lineWidth=j===0?8:2;c.stroke()}
+   disc('#e2ffef',400,239,39)
+   shape('#86cfcb','M378 390L422 390L574 510H207Z')
+  }else if(i===15){ // Theatre
+   shape('#ffe6ac','M370 0H430L613 432H170Z')
+   for(let j=0;j<9;j++)for(const x of [0,800]){
+    const d=x?-1:1
+    shape(j%2?'#731927':'#a92f34','M'+x+' 0h'+d*(323-27*j)+'Q'+(x+d*117)+' 255 '+(x+d*(188-17*j))+' 510H'+x+'Z')
+   }
+   rect(ink,0,411,800,99);disc(ink,403,239,25);shape(ink,'M382 266H424L468 411H338Z')
+   for(let j=0;j<20;j++)disc('#150f1c',j*48,500-rand()*18,33)
+  }else if(i===16){ // Teacup
+   rect('#5d4134',0,359,800,151)
+   for(let x=0;x<800;x+=212)rect(ink,x,0,11,359)
+   rect(ink,0,117,800,10)
+   for(let j=0;j<400;j++)rect('#fff4df66',rand()*800,rand()*355,2,19)
+   line(paper,'M468 260Q615 217 554 310Q531 339 468 340',18)
+   shape(paper,'M286 230H505Q508 392 395 392Q290 392 286 230')
+   line('#fffdf2ae','M367 201C310 146 423 130 374 65M422 180Q381 142 449 92',6)
+   rect(paper,238,389,319,9)
+  }else if(i===17){ // Flying crows
+   disc('#d45040',405,235,167);ridge(402,ink)
+   shape(ink,'M157 105Q303 99 415 238Q511 127 696 157L552 190L598 201L469 231L428 281L479 343L367 315L390 267L228 198L301 197Z')
+   birds(155,284);birds(488,63)
+  }else if(i===18){ // Pagoda
+   disc('#f16f45',454,157,99);ridge(295,'#687778');ridge(355,'#3d5554')
+   for(let j=0;j<4;j++){
+    const y=133+j*62,w=70+25*j
+    rect(ink,400-w*.52,y,w*1.04,73)
+    for(let x=375;x<440;x+=19)rect(gold,x,y+12,7,22)
+    shape(ink,'M400 '+(y-56)+'q'+w*.7+' 66 '+w+' 38q-8 28 -'+w+' 28q-'+w+' 0 -'+w+' -28q'+w*.3+' 28 '+w+' -38')
+   }
+   ridge(382,ink,18);birds(563,75)
+  }else if(i===19){ // Rainy alley
+   rect('#ffbd72',279,0,234,510);city(218)
+   for(const x of [0,528]){rect(ink,x,0,275,510);for(let j=0;j<21;j++)rect('#a45841',x+rand()*204,rand()*360,55,5)}
+   for(let j=0;j<5;j++)line(ink,'M239 '+(35+j*26)+'Q372 '+(119+j*26)+' 577 '+(52+j*14),4)
+   rect(ink,0,390,800,120);shape('#c45941','M365 390H425L517 510H241Z');disc(ink,398,334,14);rect(ink,381,348,33,65)
+   for(let j=0;j<330;j++)rect('#fff4df44',rand()*800,rand()*510,1,30)
+  }else if(i===20){ // Orbiting station
+   stars();disc('#d88659',165,514,301);disc('#6f3b56',106,563,312)
+   c.save();c.translate(440,213);c.rotate(-.44)
+   for(let j=0;j<5;j++){c.beginPath();c.ellipse(0,0,217-j*6,94-j*4,0,0,Math.PI*2);c.strokeStyle=j%2?gold:ink;c.lineWidth=5;c.stroke()}
+   rect(paper,-13,-145,26,294);rect(ink,-255,-10,510,20);disc(paper,0,0,45);disc(ink,0,0,32);disc(gold,0,0,14);c.restore()
+  }else if(i===21){ // Carousel wheel
+   disc('#ffd39a',205,233,102)
+   for(let j=0;j<20;j++){
+    const a=j*Math.PI/10,x=432+171*Math.cos(a),y=220+171*Math.sin(a)
+    line(ink,'M432 220L'+x+' '+y,2);rect(ink,x-14,y,28,26);rect(paper,x-10,y+4,20,12)
+   }
+   c.beginPath();c.arc(432,220,171,0,Math.PI*2);c.strokeStyle=ink;c.lineWidth=5;c.stroke()
+   line(ink,'M319 476L432 220L537 476',14);disc(ink,432,220,21);ridge(462,ink)
+  }else if(i===22){ // Field
+   disc(paper,354,128,68);birds(502,67);ridge(264,'#466456');ridge(337,'#cc9943')
+   for(let j=0;j<580;j++){
+    const x=rand()*800,y=353+rand()*180
+    line(ink,'M'+x+' '+y+'l12 62',2)
+    disc([paper,gold,red,'#952f29'][j%4],x,y,rand()*10+2)
+   }
+   shape(paper,'M580 216H678V273H580Z');shape(red,'M562 217L626 169L696 217Z');rect(ink,622,233,20,40)
+  }else if(i===23){ // Ghost ship
+   disc('#ffbe92',374,172,122);sea(350)
+   shape(ink,'M192 322L617 304L552 365H286Z')
+   for(const [x,y] of [[299,118],[419,43],[537,157]]){
+    rect(ink,x,y,7,286-y+45)
+    shape(ink,'M'+x+' '+y+'q-11 92 -101 '+(278-y)+'h95Z')
+    line(ink,'M'+x+' '+y+'L603 316',3)
+   }
+   for(let j=0;j<20;j++)rect('#18183577',170+rand()*192,362+j*5,rand()*320,3)
+  }else if(i===0||i===5){
    disc('#fff2cb',i?550:400,152,i?78:105)
    ridge(280,'#31505888')
    for(let j=0;j<130;j++)pine(rand()*800,360,80+rand()*170,'#213e4099')
@@ -1116,13 +1273,69 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&document.documentElement.
   }
   c.putImageData(pixels,0,0)
  }
+ // Scenes are rendered only when visible. Books keep their identity across sorts.
+ const collections=[
+  [0,6,12,18,14,23,13,9,10,22,8,5],
+  [1,7,19,13,11,17,5,16,23,8,15,10],
+  [2,8,14,20,12,7,19,11,6,17,1,23],
+  [3,9,15,21,16,22,1,4,6,13,18,10],
+  [4,10,16,22,13,9,21,3,18,1,12,8],
+  [5,11,17,23,19,18,7,8,0,14,6,12]
+ ]
+ function poolFor(g){
+  const idx=artGroups.findIndex(list=>list.includes(g))
+  return idx<0?Array.from({length:24},(_,j)=>j):collections[idx]
+ }
+ const hash=text=>Array.from(text).reduce((a,x)=>(Math.imul(a,31)+x.codePointAt(0))>>>0,0)
+ const editions=['dusk','linen','arch','poster','portrait','dawn','stamp']
+ const inks=['#193c37','#4b2239','#1e2845','#803c29','#285269','#442c25','#36324d','#313c20','#723544']
+ const cache=new Map()
+ const coverWatch=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+   if(!isIntersecting||!target.isConnected)continue
+   const i=Number(target.dataset.scene)
+   if(!cache.has(i)){
+    const sheet=document.createElement('canvas')
+    print(sheet,i)
+    cache.set(i,sheet.toDataURL('image/jpeg',.91))
+   }
+   target.src=cache.get(i)
+   coverWatch.unobserve(target)
+  }
+ },{rootMargin:'180px'})
+ window.shelfArt={
+  reset(){coverWatch.disconnect()},
+  cover(cover,book){
+   const pool=poolFor(book.genre),n=Number(book.id)+hash(book.genre||'')
+   const img=document.createElement('img')
+   img.alt='';img.decoding='async'
+   img.dataset.scene=pool[(n*5)%pool.length]
+   cover.dataset.edition=editions[n%editions.length]
+   cover.style.setProperty('--cloth',inks[(n*7)%inks.length])
+   cover.style.setProperty('--tint',((n*17)%55-27)+'deg')
+   cover.append(img)
+   coverWatch.observe(img)
+  }
+ }
+ const motifs=[
+  /숲|산신|나무|정원/,/열차|지하철|막차/,/행성|화성|일출/,/우산|폭설|택시/,
+  /우체국|편지/,/폐가|빈집|공실/,/왕국|왕관|공작|황제|궁전/,/도시|신호|운전|차량/,
+  /외계|주파수|무전|방송|신호/,/벚꽃|봄|화분|장미/,/섬|바다|항구|해변/,
+  /계단|층|엘리베이터/,/비행선|하늘 배|구름/,/도서관|책|일기|문서|서류|장부/,
+  /회귀|차원|마계|균열/,/무대|공연|극장|연극|팬|가수|데뷔|연습생/,/식탁|식당|저녁|빵집|국 |카페/,
+  /새 |공포|예언|제사/,/조선|왕비|왕의|사관|임금|문파|검객|장문인/,/골목|야간|범인|경찰|살인/,
+  /우주|궤도|동면|승무원/,/축제|놀이|동창회|영화표/,/꽃|여름|사계절|수확/,/밀수선|배를|해적|항해/
+ ]
+ let previousArt=[]
+ try{previousArt=JSON.parse(localStorage.getItem('ws.art')||'[]')}catch{}
  function display(){
   watch.disconnect()
   grid.replaceChildren()
   const seen=new Set()
   for(const [genre,name,opening] of drawBatch()){
-   let i=artGroups.findIndex(group=>group.includes(genre))
-   while(seen.has(i))i=(i+1)%6
+   const options=poolFor(genre).filter(x=>!seen.has(x)&&!previousArt.includes(x))
+   const motif=motifs.findIndex((pattern,id)=>!seen.has(id)&&!previousArt.includes(id)&&pattern.test(name+' '+opening))
+   const i=motif<0?options[Math.floor(Math.random()*options.length)]:motif
    seen.add(i)
    const card=document.createElement('button')
    card.className='ideaCard'
@@ -1134,6 +1347,8 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&document.documentElement.
    card.onclick=run(()=>create('프로젝트',{genre,title:WSLocale.t(name),opening:WSLocale.t(opening)}))
    grid.append(card)
   }
+  previousArt=[...seen]
+  try{localStorage.setItem('ws.art',JSON.stringify(previousArt))}catch{}
  }
  $('nextIdeas').onclick=filter.onchange=display
  const watch=new IntersectionObserver(entries=>{

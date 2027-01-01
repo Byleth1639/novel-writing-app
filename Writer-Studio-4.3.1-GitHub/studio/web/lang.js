@@ -1,6 +1,7 @@
 'use strict'
 window.WSLocale=(()=>{
 const words={
+  "무엇을 쓸지 고민되나요":"Don’t know what to write",
   "전체 장르": "All genres",
   "소재 장르": "Prompt genre",
   "수취인 불명": "Return to Sender",

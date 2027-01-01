@@ -468,7 +468,14 @@ const shelf=(()=>{
       const at=visit(b.id).at
       item.querySelector('.lastRead').textContent=at?new Date(at).toLocaleDateString('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit'})+' 열람':'첫 열람 전'
       item.onclick=action(()=>open(b))
-      list.append(item)
+      const tile=document.createElement('div')
+      tile.className='bookTile'
+      const edit=document.createElement('button')
+      edit.className='coverEdit'
+      edit.textContent='표지 편집'
+      edit.onclick=()=>shelfArt.edit(b,render)
+      tile.append(item,edit)
+      list.append(tile)
     }
     if(shown.length&&!term){
       const add=document.createElement('button')
@@ -495,7 +502,7 @@ const shelf=(()=>{
     $('today').textContent=now.toLocaleDateString('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit'})
     if(!ready){landscape();ready=true}
     $('bookList').innerHTML='<i class="loadingBooks" aria-hidden="true"></i>'
-    books=await api('prod-shelf',{genres:true})
+    books=await api('prod-shelf',{genres:true,covers:true})
     books.sort((a,b)=>(visit(b.id).at||0)-(visit(a.id).at||0))
     featured=books[0]
     $('spotLabel').textContent=featured?(visit(featured.id).at?'최근 열람한 작품':'서재에서 꺼낸 작품'):'새 원고'
@@ -1290,32 +1297,139 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&document.documentElement.
  const editions=['dusk','linen','arch','poster','portrait','dawn','stamp']
  const inks=['#193c37','#4b2239','#1e2845','#803c29','#285269','#442c25','#36324d','#313c20','#723544']
  const cache=new Map()
+ function illustration(i){
+  if(!cache.has(i)){
+   const sheet=document.createElement('canvas')
+   print(sheet,i)
+   cache.set(i,sheet.toDataURL('image/jpeg',.91))
+  }
+  return cache.get(i)
+ }
  const coverWatch=new IntersectionObserver(entries=>{
   for(const {target,isIntersecting} of entries){
    if(!isIntersecting||!target.isConnected)continue
-   const i=Number(target.dataset.scene)
-   if(!cache.has(i)){
-    const sheet=document.createElement('canvas')
-    print(sheet,i)
-    cache.set(i,sheet.toDataURL('image/jpeg',.91))
-   }
-   target.src=cache.get(i)
+   target.src=illustration(Number(target.dataset.scene))
    coverWatch.unobserve(target)
   }
  },{rootMargin:'180px'})
+ function defaults(book){
+  const pool=poolFor(book.genre),n=Number(book.id)+hash(book.genre||'')
+  return {scene:pool[(n*5)%pool.length],edition:editions[n%editions.length],image:''}
+ }
+ function paintCover(cover,book,chosen,preview=false){
+  const n=Number(book.id)+hash(book.genre||'')
+  const custom=!!chosen?.edition
+  const {scene,edition,image}=custom?chosen:defaults(book)
+  const img=document.createElement('img')
+  img.alt='';img.decoding='async'
+  img.dataset.scene=scene
+  cover.dataset.edition=edition
+  cover.style.setProperty('--cloth',inks[(n*7)%inks.length])
+  cover.style.setProperty('--tint',custom?'0deg':((n*17)%55-27)+'deg')
+  cover.replaceChildren(img)
+  if(image)img.src=image
+  else if(preview)img.src=illustration(scene)
+  else coverWatch.observe(img)
+ }
+ async function prepareCover(file){
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024)
+   throw Error('JPG, PNG, WebP 파일을 10MB 이하로 선택하세요.')
+  const source=await createImageBitmap(file).catch(()=>null)
+  if(!source)throw Error('이미지를 읽을 수 없습니다.')
+  try{
+   const canvas=document.createElement('canvas')
+   for(const max of [1200,960,720,512]){
+    const scale=Math.min(1,max/Math.max(source.width,source.height))
+    canvas.width=Math.max(1,Math.round(source.width*scale))
+    canvas.height=Math.max(1,Math.round(source.height*scale))
+    const ctx=canvas.getContext('2d')
+    ctx.fillStyle='#fffefa';ctx.fillRect(0,0,canvas.width,canvas.height)
+    ctx.drawImage(source,0,0,canvas.width,canvas.height)
+    const data=canvas.toDataURL('image/jpeg',.86)
+    if(data.length<=330000)return data
+   }
+   throw Error('더 작은 이미지를 선택하세요.')
+  }finally{source.close()}
+ }
+ function edit(book,render){
+  const modal=document.createElement('dialog')
+  modal.className='coverEditor'
+  modal.setAttribute('aria-labelledby','coverHeading')
+  modal.innerHTML='<h2 id="coverHeading">표지 편집</h2><div class="coverSplit"><div class="gallery" id="coverPreview"><i class="binding"></i></div><div class="coverOptions"><label>레이아웃<select></select></label><div class="coverSource"><b>기본 그림</b><button class="uploadCover">이미지 업로드</button><input type="file" accept="image/png,image/jpeg,image/webp" hidden></div><div class="coverChoices"></div><small>JPG, PNG, WebP · 최대 10MB</small></div></div><p role="status"></p><div class="coverButtons"><button class="resetCover">자동 표지로 복원</button><button class="cancelCover">취소</button><button class="primary">저장</button></div>'
+  const q=s=>modal.querySelector(s)
+  const preview=q('.binding'),layout=q('select'),file=q('input'),status=q('[role=status]'),save=q('.primary')
+  const names=['하단 제목','미색 표지','아치','포스터','세로쓰기','상단 제목','타원형']
+  editions.forEach((id,j)=>layout.add(new Option(names[j],id)))
+  let draft={...book.cover?.value},saving=false,loadId=0
+  const setting=()=>draft.edition?draft:defaults(book)
+  function refresh(){
+   const selected=setting()
+   layout.value=selected.edition
+   paintCover(preview,book,draft,true)
+   const label=document.createElement('strong')
+   label.translate=false;label.textContent=book.title;preview.append(label)
+   for(const [i,b] of Array.from(q('.coverChoices').children).entries())
+    b.setAttribute('aria-pressed',String(!selected.image&&selected.scene===i))
+   q('.uploadCover').setAttribute('aria-pressed',String(!!selected.image))
+  }
+  function choose(value){
+   loadId++;draft=value;status.textContent='';save.disabled=false;refresh()
+  }
+  layout.onchange=()=>{draft={...setting(),edition:layout.value};refresh()}
+  const tiles=q('.coverChoices')
+  for(let i=0;i<24;i++){
+   const b=document.createElement('button'),img=new Image()
+   img.alt=String(i+1).padStart(2,'0')
+   b.append(img)
+   b.onclick=()=>choose({...setting(),scene:i,image:''})
+   tiles.append(b)
+  }
+  q('.uploadCover').onclick=()=>file.click()
+  file.onchange=async()=>{
+   const input=file.files[0]
+   if(!input)return
+   file.value=''
+   const ticket=++loadId
+   save.disabled=true
+   status.textContent='이미지 준비 중…'
+   try{
+    const image=await prepareCover(input)
+    if(ticket===loadId)choose({...setting(),image})
+   }catch(e){if(ticket===loadId){status.textContent=e.message;save.disabled=false}}
+  }
+  q('.resetCover').onclick=()=>choose({})
+  q('.cancelCover').onclick=()=>modal.close()
+  modal.oncancel=e=>{if(saving)e.preventDefault()}
+  modal.onclose=()=>{loadId++;modal.remove()}
+  save.onclick=async()=>{
+   if(saving)return
+   saving=true
+   const controls=modal.querySelectorAll('button,input,select')
+   controls.forEach(b=>b.disabled=true)
+   status.textContent='저장 중…'
+   try{
+    book.cover=await api('prod-put',{node:book.id,kind:'cover',revision:book.cover?.revision||0,value:draft})
+    modal.close();render()
+   }catch(e){
+    status.textContent=e.message
+    controls.forEach(b=>b.disabled=false)
+   }finally{saving=false}
+  }
+  document.body.append(modal)
+  refresh();modal.showModal()
+  let next=0
+  function drawTiles(){
+   if(!modal.open)return
+   for(let count=0;count<3&&next<24;count++,next++)
+    tiles.children[next].firstChild.src=illustration(next)
+   if(next<24)requestAnimationFrame(drawTiles)
+  }
+  requestAnimationFrame(drawTiles)
+ }
  window.shelfArt={
   reset(){coverWatch.disconnect()},
-  cover(cover,book){
-   const pool=poolFor(book.genre),n=Number(book.id)+hash(book.genre||'')
-   const img=document.createElement('img')
-   img.alt='';img.decoding='async'
-   img.dataset.scene=pool[(n*5)%pool.length]
-   cover.dataset.edition=editions[n%editions.length]
-   cover.style.setProperty('--cloth',inks[(n*7)%inks.length])
-   cover.style.setProperty('--tint',((n*17)%55-27)+'deg')
-   cover.append(img)
-   coverWatch.observe(img)
-  }
+  cover(cover,book){paintCover(cover,book,book.cover?.value)},
+  edit
  }
  const motifs=[
   /숲|산신|나무|정원/,/열차|지하철|막차/,/행성|화성|일출/,/우산|폭설|택시/,
@@ -1326,17 +1440,27 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&document.documentElement.
   /새 |공포|예언|제사/,/조선|왕비|왕의|사관|임금|문파|검객|장문인/,/골목|야간|범인|경찰|살인/,
   /우주|궤도|동면|승무원/,/축제|놀이|동창회|영화표/,/꽃|여름|사계절|수확/,/밀수선|배를|해적|항해/
  ]
- let previousArt=[]
- try{previousArt=JSON.parse(localStorage.getItem('ws.art')||'[]')}catch{}
+ const deckKey='ws.artCycle.'+(document.documentElement.dataset.user||'local')
+ const allScenes=Array.from({length:24},(_,i)=>i)
+ let usedArt=[]
  function display(){
   watch.disconnect()
   grid.replaceChildren()
-  const seen=new Set()
+  try{
+   const saved=JSON.parse(localStorage.getItem(deckKey)||'[]')
+   if(Array.isArray(saved)&&saved.length<=24&&saved.length%3===0&&
+      new Set(saved).size===saved.length&&saved.every(x=>allScenes.includes(x)))usedArt=saved
+  }catch{}
+  // Three cards per draw. Only reset the deck once all 24 have appeared.
+  const avoid=usedArt.length===24?usedArt.slice(-3):[]
+  if(avoid.length)usedArt=[]
   for(const [genre,name,opening] of drawBatch()){
-   const options=poolFor(genre).filter(x=>!seen.has(x)&&!previousArt.includes(x))
-   const motif=motifs.findIndex((pattern,id)=>!seen.has(id)&&!previousArt.includes(id)&&pattern.test(name+' '+opening))
+   const available=id=>!usedArt.includes(id)&&!avoid.includes(id)
+   const preferred=poolFor(genre).filter(available)
+   const options=preferred.length?preferred:allScenes.filter(available)
+   const motif=motifs.findIndex((pattern,id)=>available(id)&&pattern.test(name+' '+opening))
    const i=motif<0?options[Math.floor(Math.random()*options.length)]:motif
-   seen.add(i)
+   usedArt.push(i)
    const card=document.createElement('button')
    card.className='ideaCard'
    card.innerHTML='<div><canvas aria-hidden="true"></canvas></div><small></small><b></b><p></p><span>이 소재로 쓰기</span>'
@@ -1347,8 +1471,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&document.documentElement.
    card.onclick=run(()=>create('프로젝트',{genre,title:WSLocale.t(name),opening:WSLocale.t(opening)}))
    grid.append(card)
   }
-  previousArt=[...seen]
-  try{localStorage.setItem('ws.art',JSON.stringify(previousArt))}catch{}
+  try{localStorage.setItem(deckKey,JSON.stringify(usedArt))}catch{}
  }
  $('nextIdeas').onclick=filter.onchange=display
  const watch=new IntersectionObserver(entries=>{

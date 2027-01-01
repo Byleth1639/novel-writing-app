@@ -1,6 +1,26 @@
 'use strict'
 window.WSLocale=(()=>{
 const words={
+  "표지 편집": "Edit cover",
+  "자동 표지로 복원": "Reset to automatic",
+  "레이아웃": "Layout",
+  "기본 그림": "Illustrations",
+  "이미지 업로드": "Upload image",
+  "JPG, PNG, WebP · 최대 10MB": "JPG, PNG, WebP · up to 10 MB",
+  "하단 제목": "Bottom title",
+  "미색 표지": "Linen",
+  "아치": "Arch",
+  "포스터": "Poster",
+  "세로쓰기": "Vertical",
+  "상단 제목": "Top title",
+  "타원형": "Oval",
+  "이미지 준비 중…": "Preparing image…",
+  "저장 중…": "Saving…",
+  "JPG, PNG, WebP 파일을 10MB 이하로 선택하세요.": "Choose a JPG, PNG or WebP file up to 10 MB.",
+  "이미지를 읽을 수 없습니다.": "Could not read this image.",
+  "더 작은 이미지를 선택하세요.": "Choose a smaller image.",
+  "다른 창에서 변경했습니다. 다시 열어 주세요.": "This project changed in another window. Refresh the library and try again."
+,
   "무엇을 쓸지 고민되나요":"Don’t know what to write",
   "전체 장르": "All genres",
   "소재 장르": "Prompt genre",

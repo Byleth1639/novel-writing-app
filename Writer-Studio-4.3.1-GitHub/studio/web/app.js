@@ -455,9 +455,61 @@ const shelf=(()=>{
   return {show,enter}
 })()
 
-// A deterministic, layered ink landscape drawn once at print resolution.
+// Keep the original landscape underneath the other prints during fades.
 function landscape(){
-  const canvas=$('valley'),ctx=canvas.getContext('2d')
+  const first=$('valley'),hero=first.parentElement
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  const labels=['산과 등대','숲','바다','은하수']
+  const nav=document.createElement('div')
+  nav.className='scenery';nav.setAttribute('role','group')
+  nav.setAttribute('aria-label','서재 배경')
+  hero.append(nav)
+  let index=0,timer,paused=reduced.matches,visible=false
+  function control(label,fn){
+    const b=document.createElement('button')
+    b.type='button';b.title=label;b.setAttribute('aria-label',label)
+    b.onclick=fn;nav.append(b);return b
+  }
+  const scenes=labels.map((label,i)=>{
+    const canvas=i?first.cloneNode(false):first
+    if(i){canvas.removeAttribute('id');first.before(canvas)}
+    canvas.className='shelfScene'
+    const button=control(label+' 보기',()=>{show(i);schedule()})
+    return {canvas,button,drawn:false}
+  })
+  const play=control('자동 전환',()=>{paused=!paused;schedule()})
+  function draw(i){
+    const scene=scenes[i]
+    if(scene.drawn)return
+    paintLandscape(scene.canvas,i)
+    scene.drawn=true
+  }
+  function show(next){
+    draw(next)
+    index=next
+    scenes.forEach(({canvas,button},i)=>{
+      canvas.classList.toggle('currentScene',i===index)
+      button.setAttribute('aria-pressed',String(i===index))
+    })
+  }
+  function schedule(){
+    clearInterval(timer)
+    play.textContent=paused?'▶':'Ⅱ'
+    play.title=paused?'자동 전환 시작':'자동 전환 일시정지'
+    play.setAttribute('aria-label',play.title)
+    if(visible&&!document.hidden&&!paused){
+      timer=setInterval(()=>show((index+1)%scenes.length),6000)
+    }
+  }
+  show(0);schedule()
+  const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;schedule()})
+  observer.observe(hero)
+  document.addEventListener('visibilitychange',schedule)
+  reduced.addEventListener('change',()=>{paused=reduced.matches;schedule()})
+}
+
+function paintLandscape(canvas,scene){
+  const ctx=canvas.getContext('2d',{alpha:false})
   const W=canvas.width,H=canvas.height
   let seed=1109
   const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
@@ -472,13 +524,6 @@ function landscape(){
     const g=ctx.createLinearGradient(0,y,0,end)
     colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c))
     return g
-  }
-  const sun=1518
-  fill(wash(0,470,['#efdfbf','#f8e8c9','#e4ccae']),0,0,W,H)
-  ctx.beginPath();ctx.arc(sun,215,151,0,Math.PI*2);ctx.fillStyle='#e35528';ctx.fill()
-  for(let i=0;i<100;i++){
-    const x=rand()*W,y=45+rand()*300,w=20+rand()*250
-    polygon('rgba(255,244,215,.24)',[[x,y],[x+w*.65,y-rand()*4],[x+w,y+1]])
   }
   function pine(x,y,h,col){
     const lean=jitter(.044)*h
@@ -514,34 +559,140 @@ function landscape(){
       if(forest&&rand()<.32)pine(x,y+3,forest*(.15+rand()**3),c1)
     }
   }
-  ridge([[0,50],[850,140],[1080,248],[1310,165],[1450,270],[1560,294],[1770,164],[1900,216],[2100,115],[W,130]],1.4,'#ab9f89','#f3e3c7',460)
-  ridge([[0,50],[890,305],[1100,233],[1360,332],[1440,353],[1570,308],[1810,272],[2060,148],[W,110]],1.5,'#756f60','#e1d2b8',460)
-  ridge([[0,28],[570,126],[860,192],[1190,372],[1430,415],[1680,358],[1920,255],[W,213]],1.2,'#454841','#bfb69c',466,15)
-  fill(wash(460,H,['#eddaba','#aca58e','#77796c']),0,460,W,200)
-  for(let i=0;i<3200;i++){
-    const x=rand()*W,y=460+rand()*202
-    fill(Math.abs(x-sun)<rand()*(y-420)*.83?'#eed3a4bb':rand()<.5?'#292e3020':'#fff6cb60',x,y,rand()*44,rand()*1.8)
+  function disc(x,y,r,c){
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill()
   }
-  ridge([[0,80],[480,160],[800,255],[1050,370],[1230,434],[1320,458],[1420,464],[W,464]],1.15,'#343833','#767565',465,32)
-  const ink='#292e2a'
-  ridge([[0,496],[1500,496],[1670,470],[1810,395],[1950,390],[W,234]],1.3,ink,'#525449',496,30)
-  // The beacon on the eastern headland.
-  const x=1790,y=424
-  polygon(ink,[[x-17,y],[x-10,y-115],[x+10,y-115],[x+18,y]])
-  fill(ink,x-16,y-116,32,6);fill(ink,x-10,y-137,20,23)
-  fill('#ffe2a1',x-7,y-134,14,15);fill(ink,x-1,y-134,2,15)
-  polygon(ink,[[x-16,y-137],[x,y-150],[x+16,y-137]])
-  fill(ink,x-1,y-163,2,20)
-  fill('#d6bd84',x-5,y-90,4,10)
-  for(let i=0;i<75;i++)fill('#383a34a0',1800+jitter(42),496+rand()*82,rand()*16,1.3)
-  ridge([[0,12],[320,54],[680,240],[930,403],[1100,511],[1300,548],[1390,564],[W,564]],1,'#202520','#383d34',565,60)
-  const dark='#161b18'
-  ridge([[0,40],[250,128],[710,430],[980,560],[1470,700],[1670,675],[1950,515],[W,405]],1.1,dark,'#101411',710,76)
-  for(const [px,py,ph] of [[890,562,294],[771,493,269],[964,605,212],[1090,636,155],[1940,569,206],[2030,572,347],[2110,510,460],[1840,633,130]])pine(px,py,ph,dark)
-  for(let i=0;i<9;i++){
-    const x=1125+i*30+jitter(21),y=100+Math.abs(i-4)*11+jitter(40),w=8+rand()*10
-    ctx.beginPath();ctx.moveTo(x-w,y-5);ctx.quadraticCurveTo(x-3,y-5,x,y);ctx.quadraticCurveTo(x+6,y-8,x+w,y-7);ctx.quadraticCurveTo(x+4,y-4,x,y+3);ctx.fillStyle='#262724';ctx.fill()
+  function glow(x,y,r,c){
+    const light=ctx.createRadialGradient(x,y,0,x,y,r)
+    light.addColorStop(0,c);light.addColorStop(1,'transparent')
+    fill(light,x-r,y-r,2*r,2*r)
   }
+  function forest(){
+    fill(wash(0,H,['#aac1ac','#f5e7b9','#849e80']),0,0,W,H)
+    glow(1550,210,380,'#fff5cc')
+    disc(1550,209,88,'#fff6d6')
+    for(let j=0;j<5;j++){
+      const color=['#afbb94','#859e80','#527965','#2b574b','#163c34'][j]
+      const level=336+j*64
+      for(let x=0;x<W;x+=12+rand()*34){
+        const slope=Math.min(1,Math.abs(x-1510)/560)
+        const y=level-95*slope+12*Math.sin(x/140)
+        pine(x,y,(32+rand()*124+j*48)*(slope+.22),color)
+      }
+      fill(wash(level-130,level+80,['#e7efcb00','#e7efcb77','#c9dbb2a0','#c9dbb200']),0,level-130,W,210)
+    }
+    for(let i=0;i<18;i++){
+      const dx=jitter(500)
+      polygon('#ffffd91a',[[1560+dx,0],[1200+dx*1.55,H],[1060+dx*1.55,H]])
+    }
+    ridge([[0,240],[850,320],[1150,505],[1470,558],[1660,535],[1960,408],[W,380]],.85,'#254d3e','#112c27',690,24)
+    // A winding path through the clearing.
+    polygon('#cfb879',[[1490,550],[1542,552],[1435,579],[1570,610],[1610,660],[1390,660],[1500,622],[1394,580]])
+    for(const [x,y,h] of [[905,520,670],[1100,570,560],[1230,580,410],[1780,575,475],[1910,515,640],[2050,530,720],[1666,555,202]])pine(x,y,h,'#12322a')
+    ridge([[0,410],[850,480],[1230,585],[1430,675],[1660,655],[1830,538],[W,442]],1,'#102b24','#0e211c',700,36)
+    for(let i=0;i<115;i++){
+      const x=880+rand()*1160,y=350+rand()*295
+      disc(x,y,rand()*2.4,'#ffeb93cc')
+      if(i%5===0)glow(x,y,14,'#ffdb7955')
+    }
+  }
+  function ocean(){
+    fill(wash(0,370,['#729daf','#f4c49d','#ffdfb2']),0,0,W,H)
+    disc(1500,248,98,'#fff1c6')
+    for(let i=0;i<90;i++){
+      const x=rand()*W,y=rand()*275
+      polygon('#ffeed455',[[x,y],[x+rand()*160,y-6],[x+200+rand()*230,y+1]])
+    }
+    ridge([[0,310],[960,281],[1170,320],[1330,352],[1620,370],[1860,322],[2010,263],[W,244]],.76,'#696f7b','#d3abab',365)
+    fill(wash(356,H,['#95b0ae','#397586','#133950']),0,356,W,H-356)
+    for(let i=0;i<6000;i++){
+      const x=rand()*W,y=rand()*305,w=(1+y/85)*rand()*29
+      const color=Math.abs(x-1490)<rand()*(75+y*.56)?'#ffe2afca':rand()<.46?'#d2eee858':'#0a354c4d'
+      polygon(color,[[x,y+356],[x+w*.46,y+354-y*.005],[x+w,y+356]])
+    }
+    const ink='#263744'
+    polygon(ink,[[1620,468],[1756,462],[1730,483],[1640,485]])
+    fill(ink,1682,290,4,181)
+    polygon('#fff3d2',[[1676,295],[1676,455],[1612,455],[1633,415]])
+    polygon('#c95836',[[1690,317],[1750,450],[1690,454]])
+    for(let i=0;i<85;i++)fill(i%2?ink:'#f1b386aa',1680+jitter(84),485+rand()*70,rand()*33,1.6)
+    ctx.save();ctx.beginPath();ctx.rect(0,0,1390,H);ctx.clip()
+    ridge([[0,200],[750,235],[922,347],[1060,368],[1120,461],[1270,495],[1320,546],[1390,565]],1.5,'#214655','#183344',565)
+    ctx.restore()
+    ridge([[0,370],[940,460],[1010,558],[1220,604],[1350,701],[1750,685],[2010,565],[W,446]],1.4,'#132d37','#101f27',730)
+    for(let i=0;i<7;i++){
+      const x=1150+i*34,y=174+Math.abs(i-3)*13+jitter(24)
+      polygon(ink,[[x-17,y-7],[x,y],[x+18,y-9],[x,y+5]])
+    }
+  }
+  function galaxy(){
+    fill(wash(0,H,['#0d1836','#273c67','#8c7090','#f2b296']),0,0,W,H)
+    ctx.globalCompositeOperation='screen'
+    const scatter=()=>rand()+rand()+rand()-1.5
+    for(let i=0;i<3400;i++){
+      const x=870+rand()*1200,y=300-(x-1480)*.72+scatter()*175
+      glow(x,y,6+rand()*60,i%3?'#95b5ff08':'#ffbaad0b')
+    }
+    for(let i=0;i<15500;i++){
+      const x=rand()*W,y=i%3?300-(x-1480)*.72+scatter()*215:rand()*H
+      const r=.2+rand()**6*1.2
+      disc(x,y,r,i%5?'#e0eaff9c':'#ffdfaab8')
+      if(i%210===0){
+        glow(x,y,16,'#ffdda577')
+        polygon('#fff6da',[[x,y-8],[x+1,y-1],[x+6,y],[x+1,y+1],[x,y+8],[x-1,y+1],[x-6,y],[x-1,y-1]])
+      }
+    }
+    ctx.globalCompositeOperation='source-over'
+    for(let i=0;i<130;i++){
+      const x=900+rand()*1150
+      glow(x,316-(x-1480)*.72+24*Math.sin(x/66)+scatter()*40,30+rand()*40,'#241c411c')
+    }
+    ridge([[0,230],[950,386],[1190,263],[1340,390],[1550,483],[1740,349],[1830,395],[1990,277],[W,345]],1.55,'#393d63','#a48091',520)
+    ridge([[0,180],[950,268],[1260,419],[1510,505],[1670,462],[1920,351],[W,305]],1.25,'#202740','#443b56',529,18)
+    fill(wash(522,H,['#a08195','#373453','#181d39']),0,522,W,H-522)
+    for(let i=0;i<1800;i++)fill('#fff1c55e',rand()*W,522+rand()*138,rand()*24,1)
+    ridge([[0,120],[920,400],[1200,551],[1510,700],[1740,591],[1890,507],[W,407]],.9,'#0f182a','#080e1b',730,58)
+    for(const x of [890,1000,1120,1880,1970,2040,2130])pine(x,550,170+rand()*220,'#0d1527')
+  }
+  function valley(){
+    const sun=1518
+    fill(wash(0,470,['#efdfbf','#f8e8c9','#e4ccae']),0,0,W,H)
+    ctx.beginPath();ctx.arc(sun,215,151,0,Math.PI*2);ctx.fillStyle='#e35528';ctx.fill()
+    for(let i=0;i<100;i++){
+      const x=rand()*W,y=45+rand()*300,w=20+rand()*250
+      polygon('rgba(255,244,215,.24)',[[x,y],[x+w*.65,y-rand()*4],[x+w,y+1]])
+    }
+    ridge([[0,50],[850,140],[1080,248],[1310,165],[1450,270],[1560,294],[1770,164],[1900,216],[2100,115],[W,130]],1.4,'#ab9f89','#f3e3c7',460)
+    ridge([[0,50],[890,305],[1100,233],[1360,332],[1440,353],[1570,308],[1810,272],[2060,148],[W,110]],1.5,'#756f60','#e1d2b8',460)
+    ridge([[0,28],[570,126],[860,192],[1190,372],[1430,415],[1680,358],[1920,255],[W,213]],1.2,'#454841','#bfb69c',466,15)
+    fill(wash(460,H,['#eddaba','#aca58e','#77796c']),0,460,W,200)
+    for(let i=0;i<3200;i++){
+      const x=rand()*W,y=460+rand()*202
+      fill(Math.abs(x-sun)<rand()*(y-420)*.83?'#eed3a4bb':rand()<.5?'#292e3020':'#fff6cb60',x,y,rand()*44,rand()*1.8)
+    }
+    ridge([[0,80],[480,160],[800,255],[1050,370],[1230,434],[1320,458],[1420,464],[W,464]],1.15,'#343833','#767565',465,32)
+    const ink='#292e2a'
+    ridge([[0,496],[1500,496],[1670,470],[1810,395],[1950,390],[W,234]],1.3,ink,'#525449',496,30)
+    // The beacon on the eastern headland.
+    const x=1790,y=424
+    polygon(ink,[[x-17,y],[x-10,y-115],[x+10,y-115],[x+18,y]])
+    fill(ink,x-16,y-116,32,6);fill(ink,x-10,y-137,20,23)
+    fill('#ffe2a1',x-7,y-134,14,15);fill(ink,x-1,y-134,2,15)
+    polygon(ink,[[x-16,y-137],[x,y-150],[x+16,y-137]])
+    fill(ink,x-1,y-163,2,20)
+    fill('#d6bd84',x-5,y-90,4,10)
+    for(let i=0;i<75;i++)fill('#383a34a0',1800+jitter(42),496+rand()*82,rand()*16,1.3)
+    ridge([[0,12],[320,54],[680,240],[930,403],[1100,511],[1300,548],[1390,564],[W,564]],1,'#202520','#383d34',565,60)
+    const dark='#161b18'
+    ridge([[0,40],[250,128],[710,430],[980,560],[1470,700],[1670,675],[1950,515],[W,405]],1.1,dark,'#101411',710,76)
+    for(const [px,py,ph] of [[890,562,294],[771,493,269],[964,605,212],[1090,636,155],[1940,569,206],[2030,572,347],[2110,510,460],[1840,633,130]])pine(px,py,ph,dark)
+    for(let i=0;i<9;i++){
+      const x=1125+i*30+jitter(21),y=100+Math.abs(i-4)*11+jitter(40),w=8+rand()*10
+      ctx.beginPath();ctx.moveTo(x-w,y-5);ctx.quadraticCurveTo(x-3,y-5,x,y);ctx.quadraticCurveTo(x+6,y-8,x+w,y-7);ctx.quadraticCurveTo(x+4,y-4,x,y+3);ctx.fillStyle='#262724';ctx.fill()
+    }
+  }
+  const render=[valley,forest,ocean,galaxy]
+  render[scene]()
   const shade=ctx.createLinearGradient(0,0,1220,0)
   shade.addColorStop(0,'#101512');shade.addColorStop(.4,'#171c19e0');shade.addColorStop(1,'#21251f00')
   fill(shade,0,0,W,H)

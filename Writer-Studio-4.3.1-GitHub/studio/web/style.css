@@ -267,7 +267,7 @@ body.atHome{overflow:auto}
 #weekDay,.eyebrow,.shelfEnd{font-size:12px;letter-spacing:.115em;font-weight:650}
 .mastDate time{font:500 clamp(15px,1.65vw,32px)/1.1 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
 .panorama{position:relative;overflow:hidden;isolation:isolate;background:#1c201d;color:#fffaf0;border-radius:18px;min-height:clamp(315px,27.5vw,515px);display:flex;align-items:center}
-#valley{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;object-position:65% center;z-index:-2}
+.panorama .shelfScene{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;object-position:65% center;z-index:-3;opacity:0;transition:opacity 1.35s ease}
 .feature{width:55%;padding:3.1vw 0 3.1vw clamp(32px,4.4vw,80px)}
 .eyebrow{display:flex;align-items:center;gap:9px;letter-spacing:.06em;font-size:14px;color:#f6eedd}
 .eyebrow::before{width:9px;height:9px}
@@ -339,7 +339,7 @@ dialog::backdrop{background:#211e1a66;backdrop-filter:blur(4px)}
  .mast h1{font-size:13.55vw}
  .mastDate{display:none}
  .panorama{height:390px;min-height:0;align-items:end;border-radius:14px}
- #valley{object-position:77% top;height:74%}
+ .panorama .shelfScene{object-position:77% top;height:74%}
  .panorama:before{background:linear-gradient(0deg,#141914 27%,#141914db 38%,transparent 78%)}
  .feature{width:100%;padding:22px 23px 27px}
  .feature h2{font-size:30px;margin:9px 0}
@@ -604,3 +604,14 @@ body.focus #chatDock{display:none}
  #chatDock input{font-size:16px;padding:7px 4px}
  #chatDock button{font-size:12px;padding:10px}
 }
+
+.panorama .shelfScene.currentScene{opacity:1;z-index:-2}
+.panorama .shelfScene:not(.currentScene){transition-delay:1.35s;transition-duration:0s}
+.scenery{position:absolute;right:20px;bottom:18px;display:flex;align-items:center;padding:2px 6px;background:#0c171568;border-radius:30px;border:1px solid #ffffff30}
+.scenery button{display:grid;place-items:center;width:29px;height:32px;padding:0;color:white;font-size:12px;border-radius:20px}
+.scenery button:hover{background:#ffffff20}
+.scenery button:focus-visible{outline:2px solid white}
+.scenery button[aria-pressed]::after{content:'';width:6px;height:6px;background:#ffffff90;border-radius:10px}
+.scenery button[aria-pressed=true]::after{width:19px;background:#fffaf0}
+@media(max-width:740px){.scenery{inset:14px 14px auto auto}}
+@media(prefers-reduced-motion:reduce){.panorama .shelfScene,.panorama .shelfScene:not(.currentScene){transition:none}}

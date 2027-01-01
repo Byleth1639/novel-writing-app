@@ -1021,19 +1021,10 @@ html:lang(ko) #ideasTitle{font-family:Pretendard,"Apple SD Gothic Neo",system-ui
 :is(#bookList,#coverPreview,#layoutPicker).gallery .binding strong{position:absolute;inset:auto 9% 9% 12%;font:600 clamp(16px,10cqw,34px)/1.28 "Iowan Old Style",AppleMyungjo,Georgia,serif;text-align:left;color:#fff5dc;letter-spacing:-.045em;text-wrap:balance;-webkit-line-clamp:3}
 :is(#bookList,#coverPreview,#layoutPicker) .binding[data-edition=linen],:is(#bookList,#coverPreview,#layoutPicker) .binding[data-edition=portrait]{background:#f1e6cc}
 :is(#bookList,#coverPreview,#layoutPicker) .binding[data-edition=linen] img{top:41%;height:59%}
-:is(#bookList,#coverPreview,#layoutPicker) .binding:is([data-edition=linen],[data-edition=arch],[data-edition=poster],[data-edition=portrait],[data-edition=stamp])::after{background:none}
+:is(#bookList,#coverPreview,#layoutPicker) .binding:is([data-edition=linen],[data-edition=portrait])::after{background:none}
 :is(#bookList,#coverPreview,#layoutPicker).gallery .binding[data-edition=linen] strong{top:7%;bottom:auto;color:#242c26;text-align:center;font-size:9cqw}
-:is(#bookList,#coverPreview,#layoutPicker) .binding[data-edition=arch] img{inset:9% 13% auto 16%;height:54%;width:71%;border-radius:50% 50% 2px 2px;border:1px solid #e6b576}
-:is(#bookList,#coverPreview,#layoutPicker) .binding:is([data-edition=arch],[data-edition=stamp])::after{inset:4% 5% 4% 7%;border:1px solid #f5d39e77}
-:is(#bookList,#coverPreview,#layoutPicker).gallery .binding:is([data-edition=arch],[data-edition=stamp]) strong{top:68%;bottom:auto;text-align:center;font-size:8cqw;letter-spacing:.02em;color:#ffdda2}
-:is(#bookList,#coverPreview,#layoutPicker) .binding[data-edition=poster] img{top:0;height:62%}
-:is(#bookList,#coverPreview,#layoutPicker).gallery .binding[data-edition=poster] strong{font:800 9cqw/1.14 system-ui,sans-serif;top:67%;bottom:auto;text-transform:uppercase;color:#fff}
 :is(#bookList,#coverPreview,#layoutPicker) .binding[data-edition=portrait] img{width:62%;left:38%;height:100%}
 :is(#bookList,#coverPreview,#layoutPicker).gallery .binding[data-edition=portrait] strong{inset:7% auto 7% 12%;writing-mode:vertical-rl;color:#262621;font-size:9cqw;-webkit-line-clamp:2;line-height:1.18}
-:is(#bookList,#coverPreview,#layoutPicker) .binding[data-edition=dawn]::after{background:linear-gradient(180deg,#09132be8,transparent 67%)}
-:is(#bookList,#coverPreview,#layoutPicker).gallery .binding[data-edition=dawn] strong{top:9%;bottom:auto;text-align:center;color:white;font-weight:500}
-:is(#bookList,#coverPreview,#layoutPicker) .binding[data-edition=stamp] img{inset:11% 11% auto 13%;width:76%;height:53%;border-radius:50%;outline:1px solid #edd1a5;outline-offset:3px}
-:is(#bookList,#coverPreview,#layoutPicker).gallery .binding[data-edition=stamp] strong{font-style:italic}
 
 .bookTile{position:relative;min-width:0}
 #bookList:not(.gallery) .bookTile{display:flex;align-items:center;border-bottom:1px solid var(--border)}
@@ -1080,5 +1071,42 @@ html:lang(ko) #ideasTitle{font-family:Pretendard,"Apple SD Gothic Neo",system-ui
 #layoutPicker button span{display:block;line-height:1.25;font-size:11px;margin:7px 0 2px;word-break:keep-all}
 #layoutPicker.gallery .binding{margin:0;box-shadow:0 1px 3px #0002;border-radius:1px 4px 4px 1px}
 #layoutPicker.gallery .binding strong{font-size:10cqw}
-#layoutPicker.gallery .binding[data-edition=stamp] img{outline-offset:1px}
 @media(max-width:760px){#layoutPicker{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Keep the stored edition keys so saved covers and previews use the same typography. */
+:is(#bookList,#coverPreview,#layoutPicker).gallery .binding[data-edition]:not([data-edition=linen],[data-edition=portrait]) {
+  &::after{background:var(--shade)}
+  & strong{
+    inset:var(--placement);margin-inline:auto;text-align:var(--align,center);
+    font:400 calc(var(--size) * var(--type-scale))/1.36 var(--face,"WS Gowun Batang",AppleMyungjo,Georgia,serif);
+    letter-spacing:var(--tracking,.025em);color:var(--paper-ink,#fffcf5);
+    text-shadow:0 .05em .28em #070925a6; -webkit-line-clamp:4;
+  }
+  &[data-edition=arch]{
+    --placement:8% 9% auto;--size:6.4cqw;
+    --shade:linear-gradient(#080b2abc,transparent 57%);
+    & strong::after{content:"";display:block;width:2.5em;margin:.58em auto 0;border-top:1px solid #fff9}
+  }
+  &[data-edition=poster]{
+    --placement:16% 16% auto;--size:13cqw;--tracking:-.02em;
+    --face:"WS Hi Melody","WS Gaegu",cursive;
+    --shade:linear-gradient(#0c255599,#16326466 30%,transparent 67%);
+    & strong{line-height:1.08;max-width:5.2em}
+  }
+  &[data-edition=dusk]{
+    --placement:auto 18% 11% 12%;--size:9.4cqw;--align:left;--paper-ink:#fff1ce;
+    --shade:linear-gradient(0deg,#110c23db,transparent 65%);
+    & strong::before{content:"";display:block;width:1.45em;border-top:1px solid;margin-bottom:.55em}
+  }
+  &[data-edition=dawn]{
+    --placement:12% 30% auto 12%;--size:10cqw;--align:left;--tracking:-.035em;
+    --face:"WS Gowun Dodum",system-ui,sans-serif;
+    --shade:linear-gradient(140deg,#051530bd,transparent 65%);
+  }
+  &[data-edition=stamp]{
+    --placement:49% 8% auto;--size:8cqw;--tracking:.13em;
+    --shade:linear-gradient(transparent 10%,#10112b99 50%,transparent 90%);
+    & strong{transform:translateY(-50%)}
+    & strong::before{content:"✦";display:block;font: .65em Georgia,serif;margin-bottom:.8em;color:#fff2c9}
+  }
+}

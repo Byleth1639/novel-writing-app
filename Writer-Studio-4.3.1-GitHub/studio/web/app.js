@@ -1324,6 +1324,8 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&document.documentElement.
   img.alt='';img.decoding='async'
   img.dataset.scene=scene
   cover.dataset.edition=edition
+  const length=Array.from(book.title||'').length
+  cover.style.setProperty('--type-scale',length>28?'.58':length>16?'.71':length>10?'.84':'1')
   cover.style.setProperty('--cloth',inks[(n*7)%inks.length])
   cover.style.setProperty('--tint',custom?'0deg':((n*17)%55-27)+'deg')
   cover.replaceChildren(img)
@@ -1358,7 +1360,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&document.documentElement.
   modal.innerHTML='<h2 id="coverHeading">표지 편집</h2><div class="coverSplit"><div class="gallery" id="coverPreview"><i class="binding"></i></div><div class="coverOptions"><b id="layoutHeading">레이아웃</b><div class="gallery" id="layoutPicker" role="group" aria-labelledby="layoutHeading"></div><div class="coverSource"><b>기본 그림</b><button class="uploadCover">이미지 업로드</button><input type="file" accept="image/png,image/jpeg,image/webp" hidden></div><div class="coverChoices"></div><small>JPG, PNG, WebP · 최대 10MB</small></div></div><p role="status"></p><div class="coverButtons"><button class="resetCover">자동 표지로 복원</button><button class="cancelCover">취소</button><button class="primary">저장</button></div>'
   const q=s=>modal.querySelector(s)
   const preview=q('.binding'),layout=q('#layoutPicker'),file=q('input'),status=q('[role=status]'),save=q('.primary')
-  const names=['하단 제목','미색 표지','아치','포스터','세로쓰기','상단 제목','타원형']
+  const names=['저녁 편지','미색 표지','달빛 명조','손글씨 표지','세로쓰기','왼쪽 여백','한가운데']
   editions.forEach((id,j)=>{
    const button=document.createElement('button')
    button.dataset.layout=id

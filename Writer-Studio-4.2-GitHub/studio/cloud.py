@@ -1,0 +1,129 @@
+"""Render entry point. No local manuscript or API key is needed to build."""
+import json
+import os
+import accounts
+from flask import g
+from markupsafe import escape
+from functools import lru_cache
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from flask import Flask, Response, request, send_from_directory
+from cloud_store import Workspace, archive
+from server import action, assistant_api, production, extract, docx
+
+WEB = Path(__file__).resolve().parent / 'web'
+
+
+def create_app(database, origin, username, password):
+    url = urlsplit(origin)
+    if not url.hostname or url.scheme != 'https' or url.path or url.query or url.fragment or url.username:
+        raise ValueError('HTTPS 주소를 끝 슬래시 없이 입력하세요.')
+    if not username or ':' in username or len(password) < 20:
+        raise ValueError('계정 이름과 20자 이상 비밀번호가 필요합니다.')
+    app = Flask(__name__, static_folder=None)
+    app.config.update(MAX_CONTENT_LENGTH=32000000)
+    authenticate=accounts.install(app,database,origin,username,password)
+    @lru_cache(maxsize=12)
+    def private(uid):
+        return Workspace(database,uid)
+
+    @app.before_request
+    def protect():
+        if request.path == '/healthz' and request.method == 'GET':
+            return Response('ok',headers={'X-Writer-Studio-Version':'4.2'})
+        if request.host != url.netloc:
+            return Response(status=403)
+        blocked=authenticate()
+        if blocked is not None:return blocked
+        if request.path=='/account':return
+        if request.method == 'POST' and (request.headers.get('Origin') != origin or
+                                         request.headers.get('X-Studio') != '1'):
+            return Response(status=403)
+
+    @app.after_request
+    def headers(response):
+        response.headers.update({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
+            'Content-Security-Policy':"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-src https://*.browserbase.com https://browserbase.com; frame-ancestors 'none'; base-uri 'none'"})
+        return response
+
+    @app.get('/')
+    @app.get('/<name>')
+    def page(name='index.html'):
+        if name not in {'index.html','style.css','app.js','shell.js','world.js','production.js','ai.js','studio.js'}:
+            return Response(status=404)
+        if name == 'index.html':
+            return (WEB / name).read_text(encoding='utf8').replace(
+                '<html lang="ko">', f'<html lang="ko" data-cloud="true" data-user="{g.uid}">').replace(
+                '<b class="homeTab">작품 서재</b>',f'<form method="post" action="/account"><button name="op" value="out">{escape(g.name)} · 로그아웃</button></form>').replace(
+                '이 컴퓨터에 자동 저장됩니다.', 'Render를 통해 MongoDB Atlas에 자동 저장됩니다.')
+        return send_from_directory(WEB, name)
+
+    @app.post('/publishing')
+    def publishing():
+        import publisher
+        from datetime import datetime, timedelta
+        try:
+            data=json.loads(request.get_data())
+            if data.get('op')=='start':
+                if data.get('consent') is not True:return Response('외부 서비스 연결 동의가 필요합니다.',400)
+                if not os.getenv('BROWSERBASE_API_KEY') or not os.getenv('BROWSERBASE_PROJECT_ID'):
+                    return Response('운영자가 Browserbase 연재 연결을 설정해야 합니다.',400)
+                now=datetime.utcnow()
+                database.publish_limits.create_index('expires',expireAfterSeconds=0)
+                for label,limit in [(g.uid,int(os.getenv('PUBLISH_PER_USER','3'))),('total',int(os.getenv('PUBLISH_DAILY','12')))]:
+                    count=database.publish_limits.find_one_and_update({'_id':label+now.strftime('%Y%m%d')},
+                        {'$inc':{'n':1},'$set':{'expires':now+timedelta(days=2)}},upsert=True,return_document=True)
+                    if count['n']>limit:return Response('오늘의 연재 연결 한도에 도달했습니다.',429)
+            return publisher.handle(g.uid,data)
+        except ValueError as e:return Response(str(e),400)
+        except Exception:return Response('연재 연결에 실패했습니다.',503)
+
+    @app.post('/<op>')
+    def api(op):
+        raw = request.get_data()
+        def dispatch(db):
+            if op.startswith('archive-'):
+                return archive(db, op[8:], raw)
+            if op == 'import':
+                return extract(raw)
+            payload = json.loads(raw)
+            if op.startswith('prod-'):
+                return production.handle(db, op[5:], payload)
+            if op.startswith('ai-'):
+                if g.uid!='owner' and op in ('ai-run','ai-book-step') and payload.get('engine')!='검색':
+                    raise ValueError('서버 AI는 관리자 전용입니다. 기본 점검을 이용하세요.')
+                if g.uid!='owner' and op=='ai-status':
+                    return dict(cloud=False,provider=None,mac=False,neural=False,limits={},calls=0,tokens=0,cost=0)
+
+                return assistant_api.handle(db, op, payload)
+            return action(db, op, payload)
+        try:
+            if op == 'export':
+                return Response(docx(json.loads(raw)['body']), mimetype='application/octet-stream')
+            result = private(g.uid).run(dispatch)
+            if isinstance(result, bytes):
+                return Response(result, mimetype='application/zip')
+            return Response(json.dumps(result, ensure_ascii=False), mimetype='application/json')
+        except ValueError as error:
+            return Response(str(error), status=400)
+        except Exception as error:
+            app.logger.error('Workspace request failed (%s)', type(error).__name__)
+            return Response('저장소 또는 요청 오류입니다. 원고를 복사하고 Atlas 연결을 확인하세요.', status=503)
+    return app
+
+
+def render_app():
+    from pymongo import MongoClient
+    import certifi
+    uri = os.environ['MONGODB_URI']
+    if not uri.startswith('mongodb+srv://'):
+        raise RuntimeError('Atlas SRV 주소를 확인하세요.')
+    try:
+        client = MongoClient(uri, tls=True, tlsCAFile=certifi.where(), serverSelectionTimeoutMS=8000,
+                             w='majority', appname='WriterStudio')
+    except Exception:
+        raise RuntimeError('Atlas 연결 문자열을 확인하세요.') from None
+    origin = os.getenv('STUDIO_ORIGIN') or os.environ['RENDER_EXTERNAL_URL']
+    return create_app(client[os.getenv('MONGODB_DB','writer_studio')], origin.rstrip('/'),
+                      os.environ['STUDIO_USER'], os.environ['STUDIO_PASSWORD'])

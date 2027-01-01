@@ -34,6 +34,8 @@ def create_app(database, origin, username, password):
             return Response('ok',headers={'X-Writer-Studio-Version':'4.3'})
         if request.host != url.netloc:
             return Response(status=403)
+        if request.path=='/lang.js' and request.method=='GET':
+            return send_from_directory(WEB,'lang.js')
         blocked=authenticate()
         if blocked is not None:return blocked
         if request.path=='/account':return

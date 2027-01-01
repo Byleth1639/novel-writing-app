@@ -101,7 +101,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        files={'/shell.js':('shell.js','text/javascript'),'/world.js':('world.js','text/javascript'),'/production.js':('production.js','text/javascript'),'/ai.js':('ai.js','text/javascript'),'/studio.js':('studio.js','text/javascript'),'/':('index.html','text/html'),'/app.js':('app.js','text/javascript'),'/style.css':('style.css','text/css')}
+        files={'/lang.js':('lang.js','text/javascript'),'/shell.js':('shell.js','text/javascript'),'/world.js':('world.js','text/javascript'),'/production.js':('production.js','text/javascript'),'/ai.js':('ai.js','text/javascript'),'/studio.js':('studio.js','text/javascript'),'/':('index.html','text/html'),'/app.js':('app.js','text/javascript'),'/style.css':('style.css','text/css')}
         if self.path not in files or self.headers.get('Host') != HOST:
             return self.send_error(404)
         name,mime=files[self.path]

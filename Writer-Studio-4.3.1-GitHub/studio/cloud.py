@@ -69,12 +69,6 @@ def create_app(database, origin, username, password):
                 if data.get('consent') is not True:return Response('외부 서비스 연결 동의가 필요합니다.',400)
                 if not os.getenv('BROWSERBASE_API_KEY') or not os.getenv('BROWSERBASE_PROJECT_ID'):
                     return Response('운영자가 Browserbase 연재 연결을 설정해야 합니다.',400)
-                now=datetime.utcnow()
-                database.publish_limits.create_index('expires',expireAfterSeconds=0)
-                for label,limit in [(g.uid,int(os.getenv('PUBLISH_PER_USER','3'))),('total',int(os.getenv('PUBLISH_DAILY','12')))]:
-                    count=database.publish_limits.find_one_and_update({'_id':label+now.strftime('%Y%m%d')},
-                        {'$inc':{'n':1},'$set':{'expires':now+timedelta(days=2)}},upsert=True,return_document=True)
-                    if count['n']>limit:return Response('오늘의 연재 연결 한도에 도달했습니다.',429)
             if data.get('op') in ('link','finish','unlink','list','cancel','queue'):
                 import delivery
                 if data.get('op')=='queue':
@@ -88,7 +82,7 @@ def create_app(database, origin, username, password):
                 return delivery.request(database,g.uid,data)
             data.pop('context',None)
             data.pop('persist',None)
-            return publisher.handle(g.uid,data)
+            return publisher.handle(g.uid,data,database)
         except ValueError as e:return Response(str(e),400)
         except Exception:return Response('연재 연결에 실패했습니다.',503)
 

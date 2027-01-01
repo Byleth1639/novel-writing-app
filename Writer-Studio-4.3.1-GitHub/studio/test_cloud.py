@@ -114,3 +114,18 @@ class CloudTest(unittest.TestCase):
         self.assertIn('data-user="owner"',self.client.get(r.location,base_url=self.url).get_data(as_text=True))
         self.login('','','out')
         self.assertIn('쿠키',self.client.get(r.location,base_url=self.url).get_data(as_text=True))
+
+    @patch.dict('os.environ',BROWSERBASE_API_KEY='mock',BROWSERBASE_PROJECT_ID='mock')
+    @patch('publisher.urlopen')
+    def test_free_time(self,remote):
+        import publisher,io
+        def usage(minutes):
+            remote.return_value.__enter__.return_value=io.BytesIO(json.dumps(dict(browserMinutes=minutes)).encode())
+        usage(56)
+        self.assertEqual(publisher.reserve(self.db,600),180)
+        usage(56)
+        self.assertRaises(publisher.FreeLimit,publisher.reserve,self.db,600)
+        usage(60)
+        self.assertRaises(publisher.FreeLimit,publisher.reserve,self.db,600)
+        remote.side_effect=OSError()
+        self.assertRaises(publisher.FreeLimit,publisher.reserve,self.db,600)

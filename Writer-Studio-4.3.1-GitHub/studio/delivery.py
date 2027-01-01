@@ -29,7 +29,7 @@ def link(db,uid,p):
     if p['op']=='link':
         if not pub.allowed(p['url'],site):raise ValueError('글쓰기 주소 오류')
         ctx=context()
-        try:return pub.handle(uid,dict(op='start',site=site,url=p['url'],context=ctx,persist=True))
+        try:return pub.handle(uid,dict(op='start',site=site,url=p['url'],context=ctx,persist=True),db)
         except Exception:
             discard(ctx)
             raise
@@ -157,12 +157,10 @@ def process(db,ident):
     try:
         if (connected(db,j['uid'],j['site']) or {}).get('ctx')!=room.context:raise ValueError('계정 연동 변경')
         if now()-j['due']>timedelta(minutes=30):raise ValueError('예약 시간 30분 경과')
-        day=now()
-        for key,limit in [(j['uid'],int(os.getenv('DELIVERY_PER_USER','8'))),('all',int(os.getenv('DELIVERY_TOTAL','24')))]:
-            record=db.publish_limits.find_one_and_update({'_id':'post-'+key+day.strftime('%Y%m%d')},
-                {'$inc':{'n':1},'$set':{'expires':day+timedelta(days=2)}},upsert=True,return_document=True)
-            if record['n']>limit:raise ValueError('발행 한도')
+        room.db=db
         state,note=submit(db,j,room)
+    except pub.FreeLimit as exc:
+        state,note="failed",str(exc)
     except Exception:
         if jobs.find_one(dict(**ref,state='sending')):state,note='unknown','등록 결과 확인 필요'
         else:state,note='failed','제출 전 중단 · 로그인, 양식, 주소, 연결 한도를 확인하세요.'

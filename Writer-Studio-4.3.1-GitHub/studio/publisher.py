@@ -40,6 +40,36 @@ def unique_field(page,selector):
 def read(field):
     return field.evaluate("e => e.isContentEditable ? e.innerText : e.value").replace('\r','')
 
+class FreeLimit(ValueError):
+    pass
+
+def reserve(db,requested):
+    """Reserve session duration across web workers and cron, including in-flight sessions."""
+    from datetime import datetime,timedelta
+    from urllib.parse import quote
+    try:
+        project=os.environ['BROWSERBASE_PROJECT_ID']
+        req=Request('https://api.browserbase.com/v1/projects/'+quote(project,safe='')+'/usage',
+                    headers={'X-BB-API-Key':os.environ['BROWSERBASE_API_KEY']})
+        with urlopen(req,timeout=10) as response:
+            used=json.load(response)['browserMinutes']
+        if type(used)!=int or used<0:raise ValueError()
+        # Keep a minute for rounding. Count reservations until the provider has had time to update.
+        leases=db.browser_reservations
+        leases.update_one({'_id':project},{'$setOnInsert':{'leases':[]}},upsert=True)
+        for _ in range(8):
+            now=datetime.utcnow()
+            old=leases.find_one({'_id':project})['leases']
+            live=[x for x in old if x['until']>now]
+            seconds=min(requested,(59-used)*60-sum(x['seconds'] for x in live))
+            if seconds<60:raise FreeLimit('Browserbase 무료 시간 부족 또는 사용 중입니다. 사용량을 확인하세요.')
+            live.append(dict(seconds=seconds,until=now+timedelta(seconds=seconds+120)))
+            if leases.update_one({'_id':project,'leases':old},{'$set':{'leases':live}}).matched_count:
+                return seconds
+    except FreeLimit:raise
+    except Exception:pass
+    raise FreeLimit('Browserbase 무료 사용량을 확인할 수 없어 연결하지 않았습니다.')
+
 class Room:
     def __init__(self,site,url):
         self.site,self.url=site,url
@@ -54,7 +84,8 @@ class Room:
         settings=dict(recordSession=False,logSession=False,viewport=dict(width=1200,height=800))
         if getattr(self,'context',None):
             settings['context']=dict(id=self.context,persist=getattr(self,'persist',False))
-        data=remote('',dict(projectId=os.environ['BROWSERBASE_PROJECT_ID'],timeout=600,
+        self.seconds=reserve(self.db,120 if getattr(self,'background',False) else 600)
+        data=remote('',dict(projectId=os.environ['BROWSERBASE_PROJECT_ID'],proxies=False,timeout=self.seconds,
             browserSettings=settings))
         self.sid=data['id']
         self.pw=sync_playwright().start()
@@ -132,7 +163,7 @@ def end(uid,room):
             room.pool.submit(room.close)
             room.pool.shutdown(wait=False)
 
-def handle(uid,p):
+def handle(uid,p,db=None):
     op=p.get('op')
     with lock:
         room=active.get(uid)
@@ -142,6 +173,7 @@ def handle(uid,p):
             if not allowed(p['url'],p['site']):raise ValueError('플랫폼 글쓰기 주소를 확인하세요.')
             if room or len(active)>=int(os.getenv('PUBLISH_SLOTS','1')):raise ValueError('연재 브라우저가 사용 중입니다. 최대 10분 뒤 다시 시도하세요.')
             room=Room(p['site'],p['url'])
+            room.db=db
             room.context=p.get('context')
             room.persist=p.get('persist',False)
             active[uid]=room
@@ -158,5 +190,6 @@ def handle(uid,p):
     try:return job.result(timeout=85)
     except Exception as exc:
         if op=='start':end(uid,room)
+        if isinstance(exc,FreeLimit):raise
         if isinstance(exc,ValueError) and op!='start':raise
         raise ValueError('연재 연결 또는 양식 처리 실패. 중복 등록을 피하려면 사이트에서 결과부터 확인하세요.') from None

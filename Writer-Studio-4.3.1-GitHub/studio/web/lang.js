@@ -1,6 +1,11 @@
 'use strict'
 window.WSLocale=(()=>{
 const words={
+  "표지 보기":"Gallery view","목록 보기":"List view","원고 메뉴":"Manuscript menu",
+  "인물의 말투가 일관적인지 살펴봐 줘":"Check the consistency of character voices.",
+  "다음 장면의 전개를 세 가지 제안해 줘":"Suggest three ways to continue this scene.",
+  "이 장면에서 개연성이 부족한 부분을 찾아 줘":"Check the plausibility of this scene.",
+  "패널 크기 전환":"Toggle panel size",
   "내 서재 로그인": "Sign in to your library",
   "아이디": "Username",
   "비밀번호": "Password",
@@ -1204,7 +1209,10 @@ function scan(nodes){
 const controls=[]
 function apply(){
  root.lang=en?'en':'ko'
- for(const c of controls)c.value=root.lang
+ for(const c of controls){
+  c.value=root.lang
+  c.parentElement.querySelector('b').textContent=root.lang.toUpperCase()
+ }
  scan([document.body])
 }
 for(const b of document.querySelectorAll('#assistLinks button'))b.dataset.tool=b.textContent
@@ -1222,7 +1230,12 @@ for(const anchor of document.querySelectorAll('#homeTheme,#assistant,body>h1')){
   apply()
  }
  controls.push(c)
- anchor.before(c)
+ const globe=document.createElement('label')
+ globe.className='globe';globe.translate=false
+ globe.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg><b></b><span>⌄</span>'
+ c.options[0].text='한국어';c.options[1].text='English'
+ globe.append(c)
+ anchor.before(globe)
 }
 for(const k of ['alert','confirm','prompt']){
  const native=window[k].bind(window)

@@ -445,12 +445,32 @@ const shelf=(()=>{
       item.className='bookLine'
       item.innerHTML='<i class="binding" aria-hidden="true"></i><span class="bookName"></span><span class="bookInfo"></span><span class="lastRead"></span><svg class="si"><use href="#arrowIcon"/></svg>'
       item.querySelector('.binding').style.setProperty('--cloth',['#455e55','#9e4d30','#445372','#8a6c48','#533d47'][(b.id-1)%5])
-      item.querySelector('.bookName').textContent=b.title
-      item.querySelector('.bookInfo').textContent=stats(b)
+      const cover=item.querySelector('.binding')
+      const hue=[...String(b.genre||b.id)].reduce((n,c)=>(n*31+c.codePointAt(0))%360,0)
+      cover.style.setProperty('--cloth','hsl('+((hue+155)%360)+' 26% 27%)')
+      const title=document.createElement('strong')
+      title.translate=false
+      title.textContent=b.title
+      cover.append(title)
+      const name=item.querySelector('.bookName')
+      name.textContent=b.title
+      if(b.genre){
+        const tag=document.createElement('small')
+        tag.className='bookGenre';tag.textContent=b.genre
+        item.querySelector('.bookInfo').prepend(tag)
+      }
+      item.querySelector('.bookInfo').append(stats(b))
       const at=visit(b.id).at
       item.querySelector('.lastRead').textContent=at?new Date(at).toLocaleDateString('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit'})+' 열람':'첫 열람 전'
       item.onclick=action(()=>open(b))
       list.append(item)
+    }
+    if(shown.length&&!term){
+      const add=document.createElement('button')
+      add.className='bookAdd'
+      add.textContent='새 작품'
+      add.onclick=$('newBook').onclick
+      list.append(add)
     }
     if(!shown.length){
       const b=document.createElement('button')
@@ -468,7 +488,8 @@ const shelf=(()=>{
     $('weekDay').textContent=now.toLocaleDateString('en-US',{weekday:'long'}).toUpperCase()
     $('today').textContent=now.toLocaleDateString('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit'})
     if(!ready){landscape();ready=true}
-    books=await api('prod-shelf')
+    $('bookList').innerHTML='<i class="loadingBooks" aria-hidden="true"></i>'
+    books=await api('prod-shelf',{genres:true})
     books.sort((a,b)=>(visit(b.id).at||0)-(visit(a.id).at||0))
     featured=books[0]
     $('spotLabel').textContent=featured?(visit(featured.id).at?'최근 열람한 작품':'서재에서 꺼낸 작품'):'새 원고'
@@ -480,6 +501,13 @@ const shelf=(()=>{
     $('bookSearch').value=''
     render()
   }
+  function view(mode){
+    $('bookList').classList.toggle('gallery',mode==='gallery')
+    for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===mode))
+    localStorage.shelfView=mode
+  }
+  for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>view(b.dataset.view)
+  view(localStorage.shelfView==='list'?'list':'gallery')
   $('goHome').onclick=action(show)
   $('newBook').onclick=action(()=>create('프로젝트'))
   $('openDesk').onclick=$('resumeBook').onclick=action(()=>open(featured))
@@ -522,6 +550,7 @@ function landscape(){
   function show(next){
     draw(next)
     index=next
+    nav.dataset.position="0"+(index+1)+" / 04"
     scenes.forEach(({canvas,button},i)=>{
       canvas.classList.toggle('currentScene',i===index)
       button.setAttribute('aria-pressed',String(i===index))

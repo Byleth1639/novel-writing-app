@@ -173,7 +173,7 @@ const writerAI=(()=>{
       }else{
         el(welcome,'b','무엇을 함께 살펴볼까요?')
         el(welcome,'p','대화는 이 작품에 저장돼요.')
-        const examples=['이 장면의 핵심 사건을 요약해 줘','이번 화의 전개 속도는 어때?']
+        const examples=['이 장면에서 개연성이 부족한 부분을 찾아 줘','인물의 말투가 일관적인지 살펴봐 줘','다음 장면의 전개를 세 가지 제안해 줘','이 장면의 핵심 사건을 요약해 줘','이번 화의 전개 속도는 어때?']
         if(window.menuVisible('복선'))examples.push('아직 회수되지 않은 복선은 뭐야?')
         for(const sample of examples)button(welcome,sample,()=>{input.value=WSLocale.t(sample);clear();input.focus()})
       }

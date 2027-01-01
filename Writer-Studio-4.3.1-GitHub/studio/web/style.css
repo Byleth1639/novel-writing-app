@@ -973,7 +973,11 @@ header #assistant{border-radius:9px}
  .ideaCard small{margin-top:14px}
 }
 @media(prefers-reduced-motion:no-preference){
- .atHome .panorama{animation:openPrint 1.15s cubic-bezier(.22,.68,.2,1) backwards}
+ @keyframes expandScene{
+  from{clip-path:inset(13% 28% round 24px)}
+  to{clip-path:inset(0 round 14px)}
+ }
+ .atHome .panorama{clip-path:inset(0 round 14px);animation:expandScene 1.25s cubic-bezier(.22,.68,.2,1) both}
  .atHome #shelf :is(.mast,.feature>*,.scenery,.shelfTools,#bookList,.shelfEnd),
  .ideaCard>:not(div){animation:studioRise .95s cubic-bezier(.2,.72,.25,1) var(--rise-delay,.92s) backwards}
  .feature h2{--rise-delay:1.05s}
@@ -986,4 +990,13 @@ header #assistant{border-radius:9px}
  .ideaCard:nth-child(3){--stagger:.24s}
  body:not(.atHome)>header,body:not(.atHome) main>.rail{animation:studioRise .8s ease-out backwards}
  .atHome #shelf:focus-within :is(.mast,.feature>*,.scenery,.shelfTools,#bookList,.shelfEnd),.ideaCard:focus-visible>*{animation-delay:-3s}
+}
+
+.ideaControls{display:flex;align-items:center;gap:10px;flex:none}
+#ideaGenre{width:auto;max-width:185px;border-radius:40px;padding:12px 16px;background-color:var(--paper);border:1px solid var(--border);color:var(--fg)}
+.ideaHead{flex-wrap:wrap}
+#ideaGrid:empty{min-height:clamp(360px,34vw,630px)}
+@media(max-width:740px){
+ .ideaControls{width:100%;justify-content:space-between}
+ #ideaGenre{font-size:13px;min-width:0;max-width:60%;padding:10px}
 }

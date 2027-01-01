@@ -1013,27 +1013,27 @@ header #assistant{border-radius:9px}
 
 /* Illustrated cloth, paperback and poster editions */
 html:lang(ko) #ideasTitle{font-family:Pretendard,"Apple SD Gothic Neo",system-ui,sans-serif;font-size:clamp(29px,4vw,72px);letter-spacing:-.055em;word-break:keep-all}
-:is(#bookList,#coverPreview) .binding{position:relative;overflow:hidden;isolation:isolate;background:var(--cloth);container-type:inline-size}
-:is(#bookList,#coverPreview) .binding img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:hue-rotate(var(--tint));z-index:-2}
-:is(#bookList,#coverPreview) .binding::before{content:"";position:absolute;inset:0;padding:0;background:linear-gradient(90deg,#08080b55,transparent 2%,#ffffff26 3%,#0002 4%,transparent 6%);z-index:1;pointer-events:none}
-:is(#bookList,#coverPreview) .binding::after{content:"";position:absolute;inset:0;border:0;z-index:-1;background:linear-gradient(0deg,#070916ee,transparent 64%)}
-:is(#bookList,#coverPreview).gallery .binding{padding:0;justify-content:flex-end;align-items:stretch}
-:is(#bookList,#coverPreview).gallery .binding strong{position:absolute;inset:auto 9% 9% 12%;font:600 clamp(16px,10cqw,34px)/1.28 "Iowan Old Style",AppleMyungjo,Georgia,serif;text-align:left;color:#fff5dc;letter-spacing:-.045em;text-wrap:balance;-webkit-line-clamp:3}
-:is(#bookList,#coverPreview) .binding[data-edition=linen],:is(#bookList,#coverPreview) .binding[data-edition=portrait]{background:#f1e6cc}
-:is(#bookList,#coverPreview) .binding[data-edition=linen] img{top:41%;height:59%}
-:is(#bookList,#coverPreview) .binding:is([data-edition=linen],[data-edition=arch],[data-edition=poster],[data-edition=portrait],[data-edition=stamp])::after{background:none}
-:is(#bookList,#coverPreview).gallery .binding[data-edition=linen] strong{top:7%;bottom:auto;color:#242c26;text-align:center;font-size:9cqw}
-:is(#bookList,#coverPreview) .binding[data-edition=arch] img{inset:9% 13% auto 16%;height:54%;width:71%;border-radius:50% 50% 2px 2px;border:1px solid #e6b576}
-:is(#bookList,#coverPreview) .binding:is([data-edition=arch],[data-edition=stamp])::after{inset:4% 5% 4% 7%;border:1px solid #f5d39e77}
-:is(#bookList,#coverPreview).gallery .binding:is([data-edition=arch],[data-edition=stamp]) strong{top:68%;bottom:auto;text-align:center;font-size:8cqw;letter-spacing:.02em;color:#ffdda2}
-:is(#bookList,#coverPreview) .binding[data-edition=poster] img{top:0;height:62%}
-:is(#bookList,#coverPreview).gallery .binding[data-edition=poster] strong{font:800 9cqw/1.14 system-ui,sans-serif;top:67%;bottom:auto;text-transform:uppercase;color:#fff}
-:is(#bookList,#coverPreview) .binding[data-edition=portrait] img{width:62%;left:38%;height:100%}
-:is(#bookList,#coverPreview).gallery .binding[data-edition=portrait] strong{inset:7% auto 7% 12%;writing-mode:vertical-rl;color:#262621;font-size:9cqw;-webkit-line-clamp:2;line-height:1.18}
-:is(#bookList,#coverPreview) .binding[data-edition=dawn]::after{background:linear-gradient(180deg,#09132be8,transparent 67%)}
-:is(#bookList,#coverPreview).gallery .binding[data-edition=dawn] strong{top:9%;bottom:auto;text-align:center;color:white;font-weight:500}
-:is(#bookList,#coverPreview) .binding[data-edition=stamp] img{inset:11% 11% auto 13%;width:76%;height:53%;border-radius:50%;outline:1px solid #edd1a5;outline-offset:3px}
-:is(#bookList,#coverPreview).gallery .binding[data-edition=stamp] strong{font-style:italic}
+:is(#bookList,#coverPreview,#layoutPicker) .binding{position:relative;overflow:hidden;isolation:isolate;background:var(--cloth);container-type:inline-size}
+:is(#bookList,#coverPreview,#layoutPicker) .binding img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:hue-rotate(var(--tint));z-index:-2}
+:is(#bookList,#coverPreview,#layoutPicker) .binding::before{content:"";position:absolute;inset:0;padding:0;background:linear-gradient(90deg,#08080b55,transparent 2%,#ffffff26 3%,#0002 4%,transparent 6%);z-index:1;pointer-events:none}
+:is(#bookList,#coverPreview,#layoutPicker) .binding::after{content:"";position:absolute;inset:0;border:0;z-index:-1;background:linear-gradient(0deg,#070916ee,transparent 64%)}
+:is(#bookList,#coverPreview,#layoutPicker).gallery .binding{padding:0;justify-content:flex-end;align-items:stretch}
+:is(#bookList,#coverPreview,#layoutPicker).gallery .binding strong{position:absolute;inset:auto 9% 9% 12%;font:600 clamp(16px,10cqw,34px)/1.28 "Iowan Old Style",AppleMyungjo,Georgia,serif;text-align:left;color:#fff5dc;letter-spacing:-.045em;text-wrap:balance;-webkit-line-clamp:3}
+:is(#bookList,#coverPreview,#layoutPicker) .binding[data-edition=linen],:is(#bookList,#coverPreview,#layoutPicker) .binding[data-edition=portrait]{background:#f1e6cc}
+:is(#bookList,#coverPreview,#layoutPicker) .binding[data-edition=linen] img{top:41%;height:59%}
+:is(#bookList,#coverPreview,#layoutPicker) .binding:is([data-edition=linen],[data-edition=arch],[data-edition=poster],[data-edition=portrait],[data-edition=stamp])::after{background:none}
+:is(#bookList,#coverPreview,#layoutPicker).gallery .binding[data-edition=linen] strong{top:7%;bottom:auto;color:#242c26;text-align:center;font-size:9cqw}
+:is(#bookList,#coverPreview,#layoutPicker) .binding[data-edition=arch] img{inset:9% 13% auto 16%;height:54%;width:71%;border-radius:50% 50% 2px 2px;border:1px solid #e6b576}
+:is(#bookList,#coverPreview,#layoutPicker) .binding:is([data-edition=arch],[data-edition=stamp])::after{inset:4% 5% 4% 7%;border:1px solid #f5d39e77}
+:is(#bookList,#coverPreview,#layoutPicker).gallery .binding:is([data-edition=arch],[data-edition=stamp]) strong{top:68%;bottom:auto;text-align:center;font-size:8cqw;letter-spacing:.02em;color:#ffdda2}
+:is(#bookList,#coverPreview,#layoutPicker) .binding[data-edition=poster] img{top:0;height:62%}
+:is(#bookList,#coverPreview,#layoutPicker).gallery .binding[data-edition=poster] strong{font:800 9cqw/1.14 system-ui,sans-serif;top:67%;bottom:auto;text-transform:uppercase;color:#fff}
+:is(#bookList,#coverPreview,#layoutPicker) .binding[data-edition=portrait] img{width:62%;left:38%;height:100%}
+:is(#bookList,#coverPreview,#layoutPicker).gallery .binding[data-edition=portrait] strong{inset:7% auto 7% 12%;writing-mode:vertical-rl;color:#262621;font-size:9cqw;-webkit-line-clamp:2;line-height:1.18}
+:is(#bookList,#coverPreview,#layoutPicker) .binding[data-edition=dawn]::after{background:linear-gradient(180deg,#09132be8,transparent 67%)}
+:is(#bookList,#coverPreview,#layoutPicker).gallery .binding[data-edition=dawn] strong{top:9%;bottom:auto;text-align:center;color:white;font-weight:500}
+:is(#bookList,#coverPreview,#layoutPicker) .binding[data-edition=stamp] img{inset:11% 11% auto 13%;width:76%;height:53%;border-radius:50%;outline:1px solid #edd1a5;outline-offset:3px}
+:is(#bookList,#coverPreview,#layoutPicker).gallery .binding[data-edition=stamp] strong{font-style:italic}
 
 .bookTile{position:relative;min-width:0}
 #bookList:not(.gallery) .bookTile{display:flex;align-items:center;border-bottom:1px solid var(--border)}
@@ -1073,3 +1073,12 @@ html:lang(ko) #ideasTitle{font-family:Pretendard,"Apple SD Gothic Neo",system-ui
 /* Keep the title area unobstructed on all seven jacket designs. */
 .gallery .coverEdit{position:static;display:inline-flex;margin-top:9px;color:var(--accent);background:var(--side);border:1px solid var(--border);backdrop-filter:none}
 .gallery .coverEdit:hover,.gallery .coverEdit:focus-visible{background:var(--accent);color:var(--paper)}
+
+#layoutPicker{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:0;margin:10px 0 18px;gap:7px}
+#layoutPicker button{padding:3px;min-width:0;border-radius:6px;white-space:normal;align-self:start}
+#layoutPicker button[aria-pressed=true]{background:var(--active);outline:2px solid var(--accent)}
+#layoutPicker button span{display:block;line-height:1.25;font-size:11px;margin:7px 0 2px;word-break:keep-all}
+#layoutPicker.gallery .binding{margin:0;box-shadow:0 1px 3px #0002;border-radius:1px 4px 4px 1px}
+#layoutPicker.gallery .binding strong{font-size:10cqw}
+#layoutPicker.gallery .binding[data-edition=stamp] img{outline-offset:1px}
+@media(max-width:760px){#layoutPicker{grid-template-columns:repeat(4,minmax(0,1fr))}}

@@ -1355,19 +1355,33 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&document.documentElement.
   const modal=document.createElement('dialog')
   modal.className='coverEditor'
   modal.setAttribute('aria-labelledby','coverHeading')
-  modal.innerHTML='<h2 id="coverHeading">표지 편집</h2><div class="coverSplit"><div class="gallery" id="coverPreview"><i class="binding"></i></div><div class="coverOptions"><label>레이아웃<select></select></label><div class="coverSource"><b>기본 그림</b><button class="uploadCover">이미지 업로드</button><input type="file" accept="image/png,image/jpeg,image/webp" hidden></div><div class="coverChoices"></div><small>JPG, PNG, WebP · 최대 10MB</small></div></div><p role="status"></p><div class="coverButtons"><button class="resetCover">자동 표지로 복원</button><button class="cancelCover">취소</button><button class="primary">저장</button></div>'
+  modal.innerHTML='<h2 id="coverHeading">표지 편집</h2><div class="coverSplit"><div class="gallery" id="coverPreview"><i class="binding"></i></div><div class="coverOptions"><b id="layoutHeading">레이아웃</b><div class="gallery" id="layoutPicker" role="group" aria-labelledby="layoutHeading"></div><div class="coverSource"><b>기본 그림</b><button class="uploadCover">이미지 업로드</button><input type="file" accept="image/png,image/jpeg,image/webp" hidden></div><div class="coverChoices"></div><small>JPG, PNG, WebP · 최대 10MB</small></div></div><p role="status"></p><div class="coverButtons"><button class="resetCover">자동 표지로 복원</button><button class="cancelCover">취소</button><button class="primary">저장</button></div>'
   const q=s=>modal.querySelector(s)
-  const preview=q('.binding'),layout=q('select'),file=q('input'),status=q('[role=status]'),save=q('.primary')
+  const preview=q('.binding'),layout=q('#layoutPicker'),file=q('input'),status=q('[role=status]'),save=q('.primary')
   const names=['하단 제목','미색 표지','아치','포스터','세로쓰기','상단 제목','타원형']
-  editions.forEach((id,j)=>layout.add(new Option(names[j],id)))
+  editions.forEach((id,j)=>{
+   const button=document.createElement('button')
+   button.dataset.layout=id
+   button.innerHTML='<i class="binding" aria-hidden="true"></i><span></span>'
+   button.lastElementChild.textContent=names[j]
+   button.onclick=()=>{draft={...setting(),edition:id};refresh()}
+   layout.append(button)
+  })
   let draft={...book.cover?.value},saving=false,loadId=0
   const setting=()=>draft.edition?draft:defaults(book)
   function refresh(){
    const selected=setting()
-   layout.value=selected.edition
-   paintCover(preview,book,draft,true)
-   const label=document.createElement('strong')
-   label.translate=false;label.textContent=book.title;preview.append(label)
+   function showSample(target,choice){
+    paintCover(target,book,choice,true)
+    const label=document.createElement('strong')
+    label.translate=false;label.textContent=book.title;target.append(label)
+   }
+   showSample(preview,draft)
+   for(const button of layout.children){
+    const edition=button.dataset.layout
+    button.setAttribute('aria-pressed',String(edition===selected.edition))
+    showSample(button.firstElementChild,{...selected,edition})
+   }
    for(const [i,b] of Array.from(q('.coverChoices').children).entries())
     b.setAttribute('aria-pressed',String(!selected.image&&selected.scene===i))
    q('.uploadCover').setAttribute('aria-pressed',String(!!selected.image))
@@ -1375,7 +1389,6 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&document.documentElement.
   function choose(value){
    loadId++;draft=value;status.textContent='';save.disabled=false;refresh()
   }
-  layout.onchange=()=>{draft={...setting(),edition:layout.value};refresh()}
   const tiles=q('.coverChoices')
   for(let i=0;i<24;i++){
    const b=document.createElement('button'),img=new Image()

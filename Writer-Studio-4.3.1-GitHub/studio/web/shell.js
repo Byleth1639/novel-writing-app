@@ -9,6 +9,9 @@
  }
  const row=p=>make(p,'div','','uRow')
  const click=id=>()=>$(id).click()
+ const exportsMenu=d.querySelector('.exportTools')
+ d.addEventListener('click',e=>{if(!exportsMenu.contains(e.target)||e.target===$('download'))exportsMenu.open=false})
+ exportsMenu.addEventListener('keydown',e=>{if(e.key==='Escape'){exportsMenu.open=false;exportsMenu.querySelector('summary').focus()}})
  const rail=make(main,'div','','rail');main.prepend(rail)
  const menu=make(nav,'div','','uMenu');nav.prepend(menu)
  const library=$('library'),dash=library.firstElementChild
@@ -485,51 +488,4 @@
   $('aiBox').classList.toggle('proofing',review)
   ref.textContent=review?title.value+'\n\n'+body.value:''
  }
-})()
-
-const studioThemes=['Paper','Snow','Midnight','Charcoal','Forest','Sepia']
-function setStudioTheme(name){
- if(!studioThemes.includes(name))name='Paper'
- const dark=['Midnight','Charcoal','Forest'].includes(name)
- document.body.dataset.palette=name
- document.body.classList.toggle('dark',dark)
- localStorage.dark=dark
- localStorage.studioTheme=name
- for(const b of document.querySelectorAll('[data-swatch]'))b.setAttribute('aria-pressed',String(b.dataset.swatch===name))
-}
-;(()=>{
- const palette=document.createElement('div')
- palette.id='palette';palette.className='floating';palette.popover='auto'
- document.body.append(palette)
- const tones=['#ede9dd','#fff','#212d46','#38393c','#254438','#e1c396']
- studioThemes.forEach((name,i)=>{
-  const b=document.createElement('button')
-  b.dataset.swatch=name;b.textContent=name;b.style.setProperty('--tone',tones[i])
-  b.onclick=()=>{setStudioTheme(name);palette.hidePopover()}
-  palette.append(b)
- })
- setStudioTheme(localStorage.studioTheme||(localStorage.dark==='true'?'Charcoal':'Paper'))
- function position(panel,anchor){
-  const r=anchor.getBoundingClientRect()
-  panel.style.top=Math.min(r.bottom+8,innerHeight-panel.offsetHeight-10)+'px'
-  panel.style.left=Math.max(8,r.right-panel.offsetWidth)+'px'
- }
- for(const id of ['theme','homeTheme']){
-  $(id).onclick=null
-  $(id).popoverTargetElement=palette
-  $(id).addEventListener('click',()=>requestAnimationFrame(()=>position(palette,$(id))))
- }
- const actions=$('actions')
- actions.append($('remove'))
- actions.addEventListener('toggle',()=>position(actions,$('moreActions')))
- actions.addEventListener('click',e=>{if(e.target.closest('button'))actions.hidePopover()})
- const expand=document.createElement('button')
- expand.title='패널 크기 전환';expand.setAttribute('aria-label',expand.title)
- expand.innerHTML='<svg class="si" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>'
- expand.onclick=()=>expand.setAttribute('aria-pressed',String($('aiBox').classList.toggle('wideAI')))
- $('aiClose').before(expand)
- new MutationObserver(()=>{
-  if($('status').textContent.startsWith('✓')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-   $('status').animate([{opacity:.4,transform:'translateY(3px)'},{opacity:1,transform:'none'}],280)
- }).observe($('status'),{childList:true})
 })()

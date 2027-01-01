@@ -737,8 +737,8 @@ const production=(()=>{
       editorPrefs.forEach(([id],i)=>{selectors[id].value=$(id).value=profiles[preset.value][i]})
       editorStyle();preview();preset.value=''
     }
-    const theme=select(row,'화면 테마',studioThemes,document.body.dataset.palette)
-    theme.onchange=()=>setStudioTheme(theme.value)
+    const theme=select(row,'화면 테마',['라이트','다크'],document.body.classList.contains('dark')?'다크':'라이트')
+    theme.onchange=()=>$('theme').click()
     btn(row,'사이드바 초기화',()=>{
       for(const key of ['--l','--r']){localStorage.removeItem(key);document.body.style.removeProperty(key)}
       for(const key of ['hideL','hideR','focus']){document.body.classList.remove(key);localStorage.removeItem(key)}

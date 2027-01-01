@@ -186,7 +186,7 @@
   function open(k,x){
    const back=root
    panel.close()
-   studio.edit('세계관',x||{},{분류:prefix+k,설명:(templates.get(k)||[]).map(s=>'【'+s+'】\n').join('\n')})
+   studio.edit('세계관',x||{},{분류:prefix+k,설명:(templates.get(k)||[]).map(s=>'【'+WSLocale.t(s)+'】\n').join('\n')})
    $('formTitle').textContent=prefix+k+(x?' 수정':' 추가')
    $('record').addEventListener('close',()=>{if(root===back)genreNotes(selected,filter,query)},{once:true})
   }
@@ -259,7 +259,7 @@
   }
   for(const k of ['assistant','assistLinks','connection','chatDock'])$(k).hidden=!visible('AI')
   info.hidden=!visible('AI')
-  for(const b of $('assistLinks').children)b.hidden=!allowed(b.textContent)
+  for(const b of $('assistLinks').children)b.hidden=!allowed(b.dataset.tool||b.textContent)
   $('autoLocal').disabled=!visible('AI')
   $('publishShortcut').hidden=!visible('자유연재')
   $('quick').hidden=!visible('아이디어 보관함')
@@ -453,7 +453,7 @@
    clearTimeout(timer);results.replaceChildren()
    const q=input.value.trim()
    const keys=q?[...Object.entries(groups).filter(([k])=>visible(k)).flatMap(([,v])=>v),...fantasy]:['새 회차','장르 노트','세계관 백과사전','플롯 보드','AI 채팅','백업 및 복구','작품별 기능']
-   for(const k of [...new Set(keys)].filter(k=>allowed(k)&&(k==='집필 통계·목표'?'집필통계집필목표':k.replaceAll(' ','')).includes(q.replaceAll(' ',''))))action(results,'↗　'+k,()=>dispatch(k),'uItem')
+   for(const k of [...new Set(keys)].filter(k=>allowed(k)&&(hit(WSLocale.t(k))||(k==='집필 통계·목표'?'집필통계집필목표':k.replaceAll(' ','')).includes(q.replaceAll(' ','')))))action(results,'↗　'+k,()=>dispatch(k),'uItem')
    if(!q)return
    matches(results,q,rows)
    const hits=make(results,'div')

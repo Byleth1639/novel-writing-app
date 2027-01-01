@@ -5,6 +5,7 @@ const body = $('body'), title = $('title'), dialog = document.querySelector('dia
 let current, nodes, root, dirty=false, first=true, timer, saving, busy=false
 
 async function api(name, data={}) {
+  if(name.startsWith('ai-') && document.documentElement.lang==='en') data={...data,language:'en'}
   const response=await fetch('/'+name,{method:'POST',headers:{'X-Studio':'1','X-Account':document.documentElement.dataset.user||''},
     body:data instanceof File ? data : JSON.stringify(data)})
   if(!response.ok) throw Error(response.status===403?'서버가 브라우저 요청을 거부했습니다':await response.text())
@@ -169,7 +170,7 @@ async function create(kind){
     await openNode(node)
     return
   }
-  const name=await ask(kind+' 이름','만들기','새 '+kind)
+  const name=await ask(kind+' 이름','만들기',WSLocale.t('새 '+kind))
   if(name?.trim())await openNode(await api('new',{kind,title:name,id:current.id}))
 }
 bind('project',()=>create('프로젝트'))

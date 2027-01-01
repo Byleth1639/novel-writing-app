@@ -785,3 +785,13 @@ body.focus #chatDock{display:none}
  #workspace .bar #typeset{padding-inline:6px;flex:none}
  .typeGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+.language{cursor:pointer;width:auto;flex:none;font:inherit;font-size:13px;padding:6px;border:1px solid currentColor;border-radius:8px;color:inherit;background:transparent}
+.shelfTop{flex-wrap:wrap}
+:lang(en) .genreGrid button,:lang(en) .uPanel button,:lang(en) nav button{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+@media(max-width:720px){
+ header .language{max-width:50px}
+ html:lang(en) header{overflow-x:auto}
+ html:lang(en) header>*{flex-shrink:0}
+ .shelfTop .language{font-size:12px;padding:4px}
+}

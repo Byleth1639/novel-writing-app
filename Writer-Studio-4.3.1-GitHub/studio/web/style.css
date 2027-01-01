@@ -829,7 +829,15 @@ dialog::backdrop{background:#111b1744;backdrop-filter:blur(3px)}
 .shelfTop>.wsMark{color:var(--accent);width:34px}
 .mast{padding:clamp(28px,3.4vw,58px) 0}
 
+/* Reserve the final scene footprint even before scripts or shelf metadata arrive. */
 .panorama{border-radius:14px;min-height:clamp(300px,26vw,470px)}
+@media(min-width:741px){
+ .panorama{height:clamp(320px,26vw,470px)}
+ .panorama .feature{padding-block:0}
+}
+.panorama:not(:has(.currentScene)){background:var(--side)}
+.panorama:not(:has(.currentScene))::before{display:none}
+.panorama:not(:has(.currentScene)) :is(.feature,canvas){visibility:hidden}
 .panorama::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0a1714b8,transparent 82%)}
 .scenery::before{content:attr(data-position);font:11px system-ui;letter-spacing:.1em;margin:0 8px}
 #resumeBook{border-radius:9px}
@@ -980,6 +988,8 @@ header #assistant{border-radius:9px}
  .atHome .panorama{clip-path:inset(0 round 14px);animation:expandScene 1.25s cubic-bezier(.22,.68,.2,1) both}
  .atHome #shelf :is(.mast,.feature>*,.scenery,.shelfTools,#bookList,.shelfEnd),
  .ideaCard>:not(div){animation:studioRise .95s cubic-bezier(.2,.72,.25,1) var(--rise-delay,.92s) backwards}
+ /* Keep the reveal at frame zero until the first canvas is painted. */
+ .atHome #shelf:not(:has(.currentScene)) :is(.panorama,.mast,.feature>*,.shelfTools,#bookList,.shelfEnd){animation-play-state:paused}
  .feature h2{--rise-delay:1.05s}
  #spotDetails,.scenery{--rise-delay:1.16s}
  #resumeBook,.shelfTools{--rise-delay:1.27s}

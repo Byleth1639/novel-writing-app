@@ -149,6 +149,8 @@ const production=(()=>{
     }
   }
 
+  const publishNow=btn(document.querySelector('footer'),'연재하기 ↗',()=>panel('자유연재',release),'primary')
+  $('remove').before(publishNow)
   async function release(){
     const {episodes}=await overview()
     if(!episodes.length){make(main,'p','원고 목록에서 회차를 먼저 추가하세요.');return}
@@ -157,6 +159,7 @@ const production=(()=>{
     let n=current
     while(n&&n.kind!=='회차')n=nodes.find(x=>x.id===n.parent)
     if(n)choice.value=n.id
+    else choice.add(new Option('회차 선택','',true,true),0)
     const layout=make(main,'div','','publish')
     const controls=make(layout,'div')
     const name=field(controls,'연재 제목')
@@ -185,6 +188,7 @@ const production=(()=>{
       count.textContent=Array.from(text).length.toLocaleString()+'자 · 공백 제외 '+Array.from(text.replace(/\s/g,'')).length+'자 · 200자 초과 문단 '+long+'개'
     }
     async function load(){
+      if(!choice.value)return
       const id=+choice.value
       const manuscript=await api('prod-episode',{node:id,project:root})
       if(+choice.value!==id)return
@@ -198,128 +202,107 @@ const production=(()=>{
       paint()
     }
     choice.onchange=async()=>{
-      if(!await canClose()){choice.value=episode.id;return}
+      if(!await canClose()){choice.value=episode?.id||'';return}
       await load()
     }
     for(const e of [name,state,date,format])e.oninput=()=>{changed=true;paint()}
     width.onchange=paint
     btn(controls,'연재 설정 저장',async()=>{
       const target=episode
+      if(!target||target.id!==+choice.value)throw Error('회차를 선택하세요.')
       const values=()=>({title:name.value,state:state.value,date:date.value,format:format.selectedIndex})
       const sent=values()
       await save(target.id,'release',target,sent)
       if(episode===target)changed=JSON.stringify(values())!==JSON.stringify(sent)
       schedule()
     },'primary')
-    btn(controls,'본문 복사',async()=>{await navigator.clipboard.writeText(text);notice.textContent='✓ 본문 복사됨'})
-    btn(controls,'제목 복사',()=>navigator.clipboard.writeText(name.value))
     const publish=make(controls,'div','','distribution')
-    make(publish,'h3','자유연재')
-    const request=(op,extra={})=>api('publishing',{op,book:root,...extra})
-    const targets={}
-    const scheduleMode=select(publish,'연재 방식',['즉시 발행','예약 발행'])
-    const when=field(publish,'예약 시각 · 기기 시간대','','datetime-local')
-    when.parentElement.hidden=true
-    scheduleMode.onchange=()=>{when.parentElement.hidden=!scheduleMode.selectedIndex}
-    const targetList=make(publish,'div')
-    const output=make(publish,'small')
-    const log=make(publish,'div')
-    const labels={'munpia.com':'문피아','novelpia.com':'노벨피아'}
-    const states={queued:'대기',running:'준비 중',sending:'등록 중',unknown:'결과 확인 필요',published:'게시 링크 확인',failed:'제출 전 중단',cancelled:'취소'}
-    let initialized=false
-    async function refresh(){
-      const info=await request('list')
-      for(const [site,label] of Object.entries(labels)){
-        const t=targets[site],linked=info.sites.includes(site)
-        if(!initialized&&info.profiles[site]&&!t.url.value)[t.url.value,t.marker.value]=info.profiles[site]
-        t.state.textContent=linked?'연결됨':'연결 필요'
-        t.check.disabled=!linked
-        t.remove.hidden=!linked
-        t.link.textContent=linked?'다시 연결':'계정 연결'
-        if(!linked)t.check.checked=false
-        if(!initialized&&linked&&info.profiles[site])t.options.open=false
+    controls.insertBefore(publish,state)
+    const prefix='dest.'+(document.documentElement.dataset.user||'local')+'.'+root+'.'
+    const sites={'munpia.com':'문피아','novelpia.com':'노벨피아'}
+    const site=select(publish,'연재 플랫폼',Object.entries(sites))
+    site.value=localStorage.getItem(prefix+'last') in sites?localStorage.getItem(prefix+'last'):'munpia.com'
+    const config=make(publish,'details')
+    const summary=make(config,'summary','글쓰기 주소 설정')
+    const address=field(config,'이 작품의 새 회차 글쓰기 주소','','url')
+    address.placeholder='https://…'
+    make(config,'small','연재 사이트에서 빈 회차 작성 화면의 주소를 붙여 넣으세요. 이 브라우저에 작품별로 저장됩니다. 임시 로그인 링크는 사용하지 마세요.')
+    const key=()=>prefix+site.value
+    function restore(){
+      let saved
+      try{saved=JSON.parse(localStorage.getItem(key()))}catch{}
+      address.value=Array.isArray(saved)?saved[0]||'':''
+      config.open=!address.value
+      summary.textContent=sites[site.value]+' 글쓰기 주소 '+(address.value?'변경':'설정')
+      notice.textContent=''
+    }
+    function saveAddress(){
+      let u
+      try{u=new URL(address.value.trim())}catch{config.open=true;address.focus();throw Error('새 회차 글쓰기 주소를 입력하세요.')}
+      if(u.protocol!=='https:'||u.username||u.password||u.port||!(u.hostname===site.value||u.hostname.endsWith('.'+site.value))||/[?&#](access_token|token|password|session|code)=/i.test(u.href)){
+        config.open=true;throw Error(sites[site.value]+'의 안전한 글쓰기 주소를 확인하세요.')
       }
-      initialized=true
-      output.textContent=info.cron?'예약 작업 연결됨':'예약 작업 미연결 · 즉시 발행만 가능'
-      log.replaceChildren()
-      make(log,'b','플랫폼별 연재 이력')
-      for(const j of info.jobs){
-        const line=make(log,'div','','entry')
-        make(line,'div',labels[j.site]+' · '+j.title+' · '+states[j.state])
-        make(line,'small',new Date(j.due).toLocaleString()+' '+(j.note||''))
-        if(j.state==='queued')btn(line,'예약 취소',async()=>{if(confirm('이 발행 요청을 취소할까요?')){await request('cancel',{id:j._id});await refresh()}})
+      localStorage.setItem(key(),JSON.stringify([u.href]))
+      localStorage.setItem(prefix+'last',site.value)
+      restore()
+      return u.href
+    }
+    btn(config,'주소 저장',()=>{saveAddress();notice.textContent='주소 저장 완료'})
+    btn(config,'주소 지우기',()=>{localStorage.removeItem(key());restore()})
+    site.onchange=restore;restore()
+    function ready(){
+      if(!episode||episode.id!==+choice.value||!text.trim())throw Error('회차와 본문을 확인하세요.')
+    }
+    async function copy(value,label){
+      if(!value.trim())throw Error(label+'이 비어 있습니다.')
+      try{await navigator.clipboard.writeText(value);notice.textContent=label+' 복사 완료 · 새 탭에서 붙여넣으세요.'}
+      catch{
+        const area=make(publish,'textarea')
+        area.readOnly=true;area.value=value;area.focus();area.select()
+        area.onblur=()=>area.remove()
+        notice.textContent='자동 복사 차단 · 선택된 내용을 직접 복사하세요.'
       }
     }
-    function destination(site){
-      const t=targets[site],url=new URL(t.url.value.trim()),marker=t.marker.value.trim()
-      if(url.protocol!=='https:'||url.username||url.password||!(url.hostname===site||url.hostname.endsWith('.'+site))||!marker)throw Error(labels[site]+' 작품명과 새 회차 작성 주소를 확인하세요.')
-      return [url.href,marker]
-    }
-    async function connect(site){
-      const [url,marker]=destination(site)
-      if(!confirm(labels[site]+' 계정을 연결할까요? 외부 Browserbase에 로그인 상태가 저장되며 운영자가 접근할 수 있습니다. 사용료가 발생할 수 있습니다. 다시 연결하면 기존 예약은 취소 후 다시 설정해야 합니다.'))return
-      const session=await request('link',{site,url,consent:true})
-      const dlg=make(document.body,'dialog','','publishRoom'),bar=make(dlg,'div','','row')
-      const msg=make(dlg,'p','로그인 후 지정한 작품의 빈 회차 작성 화면에서 연결 완료를 누르세요. 비밀번호 저장은 선택하지 마세요.')
-      const frame=make(dlg,'iframe')
-      frame.setAttribute('sandbox','allow-scripts allow-same-origin')
-      frame.referrerPolicy='no-referrer';frame.src=session.live
-      let saved=false
-      function linkBtn(label,op){
-        btn(bar,label,async()=>{
-          try{
-            msg.textContent='확인 중…'
-            await request(op,{site,key:session.key,marker,consent:op==='finish'})
-            if(op==='finish'){
-              saved=true;dlg.close()
-              localStorage.setItem('dest.'+document.documentElement.dataset.user+'.'+root+'.'+site,JSON.stringify([url,marker]))
-              await refresh()
-              targets[site].options.open=false
-            }else msg.textContent='작품과 입력 양식을 확인하세요.'
-          }catch(e){msg.textContent=e.message}
-        })
-      }
-      linkBtn('글쓰기 화면으로','return');linkBtn('연결 완료','finish')
-      btn(bar,'취소',()=>dlg.close())
-      dlg.onclose=()=>{dlg.remove();if(!saved)request('close',{key:session.key}).catch(()=>{})}
-      dlg.showModal()
-    }
-    for(const [site,label] of Object.entries(labels)){
-      const line=make(targetList,'div','','row'),check=make(line,'input')
-      check.type='checkbox';check.disabled=true;check.setAttribute('aria-label',label)
-      make(line,'b',label)
-      const state=make(line,'small','조회 중'),options=make(targetList,'details')
-      make(options,'summary','작품 주소 및 계정 설정')
-      options.open=true
-      const url=field(options,'새 회차 글쓰기 주소'),marker=field(options,'화면에 표시되는 작품명')
-      const pair=JSON.parse(localStorage.getItem('dest.'+document.documentElement.dataset.user+'.'+root+'.'+site)||'null')
-      if(pair)[url.value,marker.value]=pair
-      const link=btn(options,'계정 연결',()=>connect(site))
-      const remove=btn(options,'연결 해제',async()=>{
-        if(confirm('이 플랫폼의 모든 작품에서 대기 중인 예약을 취소하고 계정 연결을 해제할까요?')){await request('unlink',{site});await refresh()}
-      })
-      remove.hidden=true
-      targets[site]={check,url,marker,state,options,link,remove}
-    }
-    const send=btn(publish,'선택한 플랫폼에 발행',async()=>{
-      if(episode?.id!==+choice.value||!text.trim()||!name.value.trim())throw Error('회차와 본문을 확인하세요.')
-      const selected=Object.keys(targets).filter(s=>targets[s].check.checked)
-      if(!selected.length)throw Error('연재 플랫폼을 선택하세요.')
-      const due=scheduleMode.selectedIndex?new Date(when.value).getTime():0
-      if(scheduleMode.selectedIndex&&!(due>Date.now()))throw Error('미래 시각을 선택하세요.')
-      const dest=Object.fromEntries(selected.map(s=>[s,destination(s)]))
-      if(!confirm([name.value,text.length+'자',...selected.map(s=>labels[s]+' · '+dest[s][1]+' · '+dest[s][0]),due?new Date(due).toLocaleString():'즉시 발행','이 원고를 공개 등록하도록 요청할까요? 수정 사항은 반영되지 않습니다. 예약 변경은 취소 후 다시 접수하세요.'].join('\n')))return
-      const result=await request('queue',{episode:episode.id,targets:dest,title:name.value,text,due,confirm:true})
-      notice.textContent=result.skipped.length?'중복 요청 제외 · '+result.skipped.join(', '):'발행 요청 접수 · 이력에서 상태를 확인하세요.'
-      await refresh()
+    btn(publish,'본문 복사하고 새 탭 열기 ↗',async()=>{
+      ready()
+      const href=saveAddress()
+      const copied=copy(text,'본문');const tab=window.open('about:blank','_blank')
+      if(!tab)throw Error('팝업을 허용한 뒤 다시 시도하세요.')
+      tab.opener=null
+      const ref=tab.document.createElement('meta')
+      ref.name='referrer';ref.content='no-referrer';tab.document.head.append(ref)
+      await copied
+      tab.location.replace(href)
     },'primary')
-    btn(publish,'이력 새로고침',refresh)
-    publish.append(output,log)
-    make(publish,'small','발행 요청 시점의 본문을 사용합니다. 추가 인증 또는 등록 확인이 필요하면 사이트에서 확인하세요. 위 준비 상태와 연재 일시는 개인 메모입니다.')
-    if(document.documentElement.dataset.cloud)await refresh()
-    else publish.textContent='계정 연결과 발행은 Render 배포본에서 지원합니다.'
-    btn(controls,'연재용 TXT',()=>download(new Blob([text],{type:'text/plain;charset=utf-8'}),name.value+'.txt'))
-    make(controls,'small','하위 장면 포함 · 초록색은 대사, 옆줄은 긴 문단입니다. 연재 제목과 문단 정리는 원고에 반영되지 않습니다. 일정은 앱 내부 관리용입니다.')
+    const shortcuts=make(publish,'div','','row')
+    btn(shortcuts,'제목 복사',()=>copy(name.value,'제목'))
+    btn(shortcuts,'본문 다시 복사',()=>{ready();return copy(text,'본문')})
+    make(publish,'small','새 탭에서 본문에 ⌘V 또는 Ctrl+V로 붙여넣고, 제목을 입력한 뒤 직접 등록하세요. 자동 게시되지 않습니다.')
+    const extra=make(controls,'details')
+    make(extra,'summary','문단 정리 · 준비 상태 · 내보내기')
+    extra.append(state,date.parentElement,format,width)
+    extra.append(controls.querySelector(':scope > button.primary'))
+    if(document.documentElement.dataset.cloud){
+      btn(extra,'이전 예약 확인 및 취소',async()=>{
+        const info=await api('publishing',{op:'list',book:root})
+        historyBox.replaceChildren()
+        for(const j of info.jobs){
+          const line=make(historyBox,'p',sites[j.site]+' · '+j.title+' · '+new Date(j.due).toLocaleString()+' · '+j.state)
+          if(j.state==='queued')btn(line,'취소',async()=>{
+            if(confirm('이 예약을 취소할까요?')){await api('publishing',{op:'cancel',id:j._id});line.textContent='취소 완료'}
+          })
+        }
+        if(!info.jobs.length)historyBox.textContent='이전 예약 없음'
+        for(const s of info.sites)btn(historyBox,sites[s]+' 이전 연결 해제',async()=>{
+          if(confirm('이 플랫폼의 모든 작품 예약을 취소하고 연결을 해제할까요?')){
+            await api('publishing',{op:'unlink',site:s});historyBox.textContent='연결 해제 완료'
+          }
+        })
+      })
+      const historyBox=make(extra,'div')
+    }
+    btn(extra,'연재용 TXT',()=>download(new Blob([text],{type:'text/plain;charset=utf-8'}),name.value+'.txt'))
+    make(extra,'small','하위 장면 포함 · 초록색은 대사, 옆줄은 긴 문단입니다. 연재 제목과 문단 정리는 원고에 반영되지 않습니다. 일정은 앱 내부 관리용입니다.')
     const list=make(main,'div')
     function schedule(){
       list.replaceChildren()

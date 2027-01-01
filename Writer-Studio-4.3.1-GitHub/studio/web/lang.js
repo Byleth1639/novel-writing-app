@@ -1,6 +1,23 @@
 'use strict'
 window.WSLocale=(()=>{
 const words={
+  "다른 소재": "More ideas",
+  "이 소재로 쓰기": "Write from this idea",
+  "첫 문장을 새 작품 본문에 넣기": "Use this opening in the new manuscript",
+  "소재 둘러보기": "Writing prompts",
+  "숲이 빌려준 문": "The Borrowed Door",
+  "백 년에 한 번 숲에 문이 열린다. 올해는 문 너머에서 누군가 내 방을 두드린다.": "Once a century, a door opens in the forest. This year, someone on the other side is knocking on my bedroom door.",
+  "마지막 열차의 창가": "The Last Train",
+  "막차의 빈 좌석을 찍었다. 사진 속 유리창에는 실종된 언니가 내 옆에 앉아 있었다.": "I photographed an empty seat on the last train. In the reflection, my missing sister was sitting beside me.",
+  "두 번째 일출": "The Second Sunrise",
+  "달이 둘인 행성에서 첫 일출을 보았다. 두 번째 해가 뜨자 지구에서 보낸 내 조난 신호가 도착했다.": "I watched the first sunrise on a planet with two moons. As the second sun rose, I received my own distress call from Earth.",
+  "수요일의 우산": "An Umbrella for Wednesday",
+  "비 오는 수요일마다 정류장에 우산이 한 자루 놓여 있다. 오늘은 손잡이에 영화표 두 장이 묶여 있었다.": "Every rainy Wednesday, someone leaves an umbrella at my stop. Today, two movie tickets were tied to the handle.",
+  "바다 앞 우체국": "The Seaside Post Office",
+  "폐업을 앞둔 섬 우체국에 주소 없는 편지 백 통이 왔다. 섬 주민은 꼭 백 명이다.": "A hundred unaddressed letters arrive at an island post office on its last day. Exactly one hundred people live on the island.",
+  "불이 켜진 집": "The Lit Window",
+  "산속 폐가를 지날 때마다 불 켜진 창이 하나씩 늘었다. 오늘은 집에 없는 삼 층에서 불이 켜졌다.": "Each time I passed the abandoned house, another window lit up. Tonight the third floor lit up. The house only has two."
+,
   "표지 보기":"Gallery view","목록 보기":"List view","원고 메뉴":"Manuscript menu",
   "인물의 말투가 일관적인지 살펴봐 줘":"Check the consistency of character voices.",
   "다음 장면의 전개를 세 가지 제안해 줘":"Suggest three ways to continue this scene.",

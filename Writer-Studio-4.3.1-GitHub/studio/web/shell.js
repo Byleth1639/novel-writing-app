@@ -130,12 +130,20 @@
   refresh()
   return names
  }
- window.newBookDetails=()=>{
+ window.newBookDetails=seed=>{
   const box=make(B,'dialog','','uPanel genreDialog')
   const form=make(box,'form')
   make(form,'h2','새 작품 만들기')
   const title=make(form,'input')
   title.placeholder='작품 제목';title.required=true;title.pattern='.*\\S.*';title.setAttribute('aria-label','새 작품 제목')
+  let include
+  if(seed){
+   title.value=seed.title
+   make(form,'p',seed.opening,'seedQuote').translate=false
+   const label=make(form,'label')
+   include=make(label,'input');include.type='checkbox';include.checked=true
+   label.append(' 첫 문장을 새 작품 본문에 넣기')
+  }
   make(form,'h3','장르 선택 · 복수 선택 가능')
   const area=make(form,'section')
   const preview=make(form,'p','','genrePreview')
@@ -143,7 +151,7 @@
   action(buttons,'취소',()=>box.close())
   const submit=make(buttons,'button','만들기','primary')
   submit.type='submit'
-  const names=chooser(area,[],list=>{
+  const names=chooser(area,seed?[seed.genre]:[],list=>{
    submit.disabled=!list.length
    const off=recommended(list)
    preview.textContent=list.length?'추천 기능　'+optional.filter(k=>!off.includes(k)).join(' · '):'처음 선택한 장르가 대표 장르가 됩니다. 사용자 지정은 모든 기능으로 시작합니다.'
@@ -152,7 +160,7 @@
    form.onsubmit=e=>{e.preventDefault();if(names.length)box.close('ok')}
    box.onclose=()=>{
     box.remove()
-    resolve(box.returnValue==='ok'?{title:title.value.trim(),value:{genre:names[0],genres:names,off:recommended(names)}}:null)
+    resolve(box.returnValue==='ok'?{opening:include?.checked?seed.opening:null,title:title.value.trim(),value:{genre:names[0],genres:names,off:recommended(names)}}:null)
    }
    box.showModal();title.focus()
   })

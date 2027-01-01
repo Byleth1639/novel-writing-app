@@ -21,11 +21,17 @@ summary{font-size:14px;color:#456255}
  from{opacity:0;transform:translateY(18px)}
  to{opacity:1;transform:translateY(0)}
 }
+@keyframes openPrint{
+ from{clip-path:inset(13% 28% round 24px)}
+ to{clip-path:inset(0 round 0)}
+}
 @media(prefers-reduced-motion:no-preference){
- body>:is(h1,h2,form,details){animation:studioRise .54s cubic-bezier(.2,.75,.25,1) backwards}
- body>h2{animation-delay:65ms}
- body>form{animation-delay:130ms}
- body>details{animation-delay:195ms}
+ .land{animation:openPrint 1.15s cubic-bezier(.22,.68,.2,1) backwards}
+ .land text,body>:is(h1,h2,form,details){animation:studioRise .95s cubic-bezier(.2,.72,.25,1) .92s backwards}
+ body>h2{animation-delay:1.05s}
+ body>form{animation-delay:1.18s}
+ body>details{animation-delay:1.31s}
+ body:focus-within>:is(h1,h2,form,details){animation-delay:-3s}
 }
 </style>
 <svg class="land" aria-hidden="true" viewBox="0 0 640 840" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#203e45"/><stop offset=".5" stop-color="#b0bcaa"/><stop offset=".7" stop-color="#f0c79a"/></linearGradient><filter id="grain"><feTurbulence baseFrequency=".56" numOctaves="3" stitchTiles="stitch"/></filter></defs>

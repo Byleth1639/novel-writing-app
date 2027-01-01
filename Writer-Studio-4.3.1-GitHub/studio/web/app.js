@@ -154,9 +154,9 @@ function ask(message,label,value=null){
     box.onclose=()=>resolve(box.returnValue==='ok' ? (value===null?true:input.value.trim()) : null)
   })
 }
-async function create(kind){
+async function create(kind,seed){
   if(kind==='프로젝트'){
-    const book=await window.newBookDetails()
+    const book=await window.newBookDetails(seed)
     if(!book)return
     const node=await api('new',{kind,title:book.title,id:null})
     try{
@@ -168,6 +168,12 @@ async function create(kind){
       return
     }
     await openNode(node)
+    if(book.opening&&current?.id===node&&!body.value){
+      body.value=book.opening
+      body.dispatchEvent(new Event('input'))
+      await flush()
+      body.focus()
+    }
     return
   }
   const name=await ask(kind+' 이름','만들기',WSLocale.t('새 '+kind))
@@ -769,3 +775,155 @@ function paintLandscape(canvas,scene){
 }
 
 window.addEventListener('pageshow',e=>{if(e.persisted&&document.documentElement.dataset.cloud)location.reload()})
+
+;(()=>{
+ const prompts=[
+  [
+    "정통 판타지",
+    "숲이 빌려준 문",
+    "백 년에 한 번 숲에 문이 열린다. 올해는 문 너머에서 누군가 내 방을 두드린다."
+  ],
+  [
+    "추리·미스터리",
+    "마지막 열차의 창가",
+    "막차의 빈 좌석을 찍었다. 사진 속 유리창에는 실종된 언니가 내 옆에 앉아 있었다."
+  ],
+  [
+    "SF",
+    "두 번째 일출",
+    "달이 둘인 행성에서 첫 일출을 보았다. 두 번째 해가 뜨자 지구에서 보낸 내 조난 신호가 도착했다."
+  ],
+  [
+    "로맨스",
+    "수요일의 우산",
+    "비 오는 수요일마다 정류장에 우산이 한 자루 놓여 있다. 오늘은 손잡이에 영화표 두 장이 묶여 있었다."
+  ],
+  [
+    "일상·힐링",
+    "바다 앞 우체국",
+    "폐업을 앞둔 섬 우체국에 주소 없는 편지 백 통이 왔다. 섬 주민은 꼭 백 명이다."
+  ],
+  [
+    "공포·오컬트",
+    "불이 켜진 집",
+    "산속 폐가를 지날 때마다 불 켜진 창이 하나씩 늘었다. 오늘은 집에 없는 삼 층에서 불이 켜졌다."
+  ]
+]
+ const grid=$('ideaGrid'),section=$('ideas')
+ let offset=0
+ function print(canvas,i){
+  canvas.width=800;canvas.height=510
+  const c=canvas.getContext('2d')
+  let seed=762+i
+  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+  const rect=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
+  const disc=(color,x,y,r)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill()}
+  const shape=(color,d)=>{c.fillStyle=color;c.fill(new Path2D(d))}
+  const grad=(a,b,y=0,end=510)=>{const g=c.createLinearGradient(0,y,0,end);g.addColorStop(0,a);g.addColorStop(1,b);return g}
+  const [top,low,ink]=[['#123738','#c5d69a','#0c2627'],['#372c4b','#ff925b','#191c30'],['#151838','#b8789f','#1c1832'],['#687391','#fec6b4','#303149'],['#529bb1','#fff2cd','#174556'],['#162437','#809499','#091524']][i]
+  rect(grad(top,low),0,0,800,510)
+  const ridge=(y,col,amp=35)=>{
+   c.beginPath();c.moveTo(0,510)
+   for(let x=0;x<=805;x+=4)c.lineTo(x,y+amp*Math.sin(x*.011+i)+Math.sin(x*.028)*8+rand()*6)
+   c.lineTo(805,510);c.fillStyle=col;c.fill()
+  }
+  function pine(x,y,h,col){
+   rect(col,x-h*.012,y-h,h*.024,h)
+   for(let j=0;j<24;j++){
+    const z=y-h+h*j/30,w=h*(.02+j*.005)*(.6+rand()*.6)
+    shape(col,'M'+x+' '+z+'l'+w+' '+h*.13+'l-'+w+' -'+h*.03+'l-'+w+' '+h*.03+'Z')
+   }
+  }
+  if(i===0||i===5){
+   disc('#fff2cb',i?550:400,152,i?78:105)
+   ridge(280,'#31505888')
+   for(let j=0;j<130;j++)pine(rand()*800,360,80+rand()*170,'#213e4099')
+   ridge(365,ink,16)
+   if(!i){
+    shape('#e6b35e','M355 359L446 359 615 510H174Z')
+    shape(ink,'M330 365V226a70 70 0 0 1 140 0V365Z')
+    shape(grad('#fffbd1','#fabb59',170,360),'M348 359V229a52 52 0 0 1 104 0V359Z')
+    shape('#753e29','M349 359V227Q350 181 395 178V337Z')
+    disc('#fffac3',385,268,4)
+    for(let j=0;j<110;j++)disc('#ffe69b',rand()*800,rand()*425,rand()*2.6)
+   }else{
+    shape(ink,'M288 370V245H260L383 134 458 202V150H486V225L611 277H586V380Z')
+    for(const x of [332,396,485])for(const y of [253,309])rect(x===396&&y===253?'#ffc879':'#293847',x,y,25,36)
+    rect(ink,407,253,3,36);rect(ink,396,268,25,3)
+    for(let j=0;j<6;j++)shape(ink,'M'+(215+j*36)+' '+(80+rand()*66)+'q12 -2 18 7q6 -12 18 -11q-12 4 -17 17Z')
+   }
+   for(let j=0;j<19;j++)pine(j%2?rand()*245:800-rand()*215,530,260+rand()*390,ink)
+  }else if(i===2){
+   for(let j=0;j<650;j++)disc('#fff7deaa',rand()*800,rand()*380,rand()*1.6)
+   disc(grad('#ffd4a5','#b25678',38,299),540,172,129)
+   disc('#fff2d4',191,105,32)
+   c.save();c.translate(540,172);c.rotate(-.36)
+   for(let j=0;j<24;j++){c.beginPath();c.ellipse(0,0,200+rand()*63,22+rand()*17,0,0,Math.PI);c.strokeStyle='#ffdeb58a';c.stroke()}
+   c.restore();ridge(352,'#633d68',48);ridge(390,ink,34)
+   rect('#e4cebc',266,319,22,37);disc('#fff5cc',277,312,12);rect(ink,277,308,13,9)
+   for(const x of [267,280])rect('#c79999',x,353,7,29)
+   shape(ink,'M0 366L310 374 412 510H0Z')
+  }else if(i===4){
+   disc('#fff3c9',522,153,81)
+   rect(grad('#5299a4',ink,246),0,246,800,270)
+   for(let j=0;j<950;j++)rect('#fff2bf55',rand()*800,246+rand()*264,rand()*48,rand()*2)
+   shape(ink,'M0 294L290 285 472 373 506 440 721 510H0Z')
+   rect('#fff3d5',144,202,183,95);shape('#ba452d','M110 209L207 144H301L361 209Z')
+   rect('#a83d2a',213,236,38,61)
+   for(const x of [163,272])rect(ink,x,232,28,33)
+   rect(ink,397,330,10,76);rect('#da4b31',375,274,57,65);disc('#da4b31',403,276,28);rect(ink,384,275,38,6)
+   shape('#fff5d0','M643 311H687V245ZM693 265V311H723Z')
+  }else{
+   disc('#ffdeac',i===1?538:258,202,93)
+   for(let j=0;j<43;j++){
+    const x=j*20,y=202+rand()*110
+    rect('#383650aa',x,y,32,180)
+    for(let k=0;k<6;k++)rect('#ffba74bb',x+4,y+k*17+6,8,5)
+   }
+   rect(ink,0,345,800,165)
+   if(i===1){
+    for(const x of [0,192,385,578,771]){
+     rect(ink,x,151,185,197);rect(grad('#ffdc95','#d95c47',190,283),x+14,185,155,82)
+     rect(ink,x+90,185,6,82);rect('#a8433e',x,287,185,14)
+    }
+    disc(ink,492,221,20);disc(ink,492,266,35)
+    for(const y of [362,389,458])rect('#986262',0,y,800,3)
+    rect(ink,155,0,15,421);rect(ink,103,77,120,21);rect('#ffdb92',104,96,117,7)
+   }else{
+    for(let j=0;j<450;j++)rect('#daa6a155',rand()*800,358+rand()*151,rand()*56,2)
+    rect(ink,173,87,11,300);rect(ink,130,77,102,20);rect('#fff4bb',142,97,78,16)
+    for(const x of [390,476]){
+     disc(ink,x,245,21);rect(ink,x-22,262,45,98)
+     for(const dx of [-18,9])rect(ink,x+dx,357,11,70)
+    }
+    rect('#f3b7a9',433,123,4,175)
+    shape('#e3423c','M265 216Q310 120 435 130Q566 124 605 216Q564 194 520 216Q479 194 435 216Q396 194 350 216Q305 194 265 216Z')
+    for(let j=0;j<850;j++)rect('#fff8e447',rand()*800,rand()*510,1,rand()*21)
+   }
+  }
+  const pixels=c.getImageData(0,0,800,510)
+  for(let j=0;j<pixels.data.length;j+=4){
+   const noise=(rand()-.5)*24
+   for(let k=0;k<3;k++)pixels.data[j+k]+=noise
+  }
+  c.putImageData(pixels,0,0)
+ }
+ function display(){
+  grid.replaceChildren()
+  for(let j=0;j<3;j++){
+   const i=offset+j,[genre,name,opening]=prompts[i]
+   const card=document.createElement('button')
+   card.className='ideaCard'
+   card.innerHTML='<div><canvas aria-hidden="true"></canvas></div><small></small><b></b><p></p><span>이 소재로 쓰기</span>'
+   for(const [tag,value] of [['small',genre],['b',name],['p',opening]])card.querySelector(tag).textContent=value
+   print(card.querySelector('canvas'),i)
+   card.onclick=run(()=>create('프로젝트',{genre,title:WSLocale.t(name),opening:WSLocale.t(opening)}))
+   grid.append(card)
+  }
+ }
+ $('nextIdeas').onclick=()=>{offset=(offset+3)%prompts.length;display()}
+ const watch=new IntersectionObserver(([entry])=>{
+  if(entry.isIntersecting){display();section.classList.add('revealed');watch.disconnect()}
+ },{rootMargin:'60px'})
+ watch.observe(section)
+})()

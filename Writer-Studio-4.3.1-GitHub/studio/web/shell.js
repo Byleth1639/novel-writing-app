@@ -9,6 +9,9 @@
  }
  const row=p=>make(p,'div','','uRow')
  const click=id=>()=>$(id).click()
+ const exportsMenu=d.querySelector('.exportTools')
+ d.addEventListener('click',e=>{if(!exportsMenu.contains(e.target)||e.target===$('download'))exportsMenu.open=false})
+ exportsMenu.addEventListener('keydown',e=>{if(e.key==='Escape'){exportsMenu.open=false;exportsMenu.querySelector('summary').focus()}})
  const rail=make(main,'div','','rail');main.prepend(rail)
  const menu=make(nav,'div','','uMenu');nav.prepend(menu)
  const library=$('library'),dash=library.firstElementChild
@@ -172,7 +175,7 @@
   picker.value=selected
   picker.onchange=()=>genreNotes(picker.value)
   action(controls,'장르 설정',()=>settings(true))
-  make(panel,'small','장르 설정에서 여러 장르를 선택할 수 있어요. 기존 노트는 장르를 바꿔도 남습니다.')
+
   const items=entries(selected),grid=make(panel,'div','','uTiles')
   const prefix=selected+' · '
   const templates=new Map(genres[selected].map(v=>{const [k,...fields]=v.split('/');return [k,fields]}))
@@ -189,7 +192,7 @@
   }
   for(const [k,fields] of templates){
    const b=action(grid,'＋ '+k,()=>open(k))
-   if(fields.length)make(b,'p',fields.join(' · '))
+   if(fields.length)b.title=fields.join(' · ')
   }
   action(panel,'＋ 직접 분류 만들기',()=>{
    const k=prompt('새 분류 이름')?.trim()
@@ -239,9 +242,24 @@
   make(menu,'b',category==='AI'?'AI 어시스턴트':category)
   const box=category==='집필'?make(menu,'details'):menu
   if(box!==menu)make(box,'summary','집필 도구')
-  for(const k of groups[category].filter(allowed))action(box,k,()=>dispatch(k))
+  const folds={
+   AI:{'설정과 인물':['설정 추출','충돌 감지','말투 분석'],'원고 분석':['독자 시점','복선 분석','오류 탐지','정보 추적 분석']},
+   세계관:{'인물과 관계':['인물별 정보','인물 관계도'],'추가 설정':['세부 설정','세계지도']},
+   스토리:{'복선과 정보':['복선','정보 추적']},
+   '작품 관리':{'관리 도구':['백업 및 복구','설정']}
+  }[category]||{}
+  const extra=Object.values(folds).flat()
+  for(const k of groups[category].filter(k=>allowed(k)&&!extra.includes(k)))action(box,k,()=>dispatch(k))
+  for(const [name,keys] of Object.entries(folds)){
+   const items=keys.filter(allowed)
+   if(!items.length)continue
+   const section=make(box,'details','','navGroup')
+   make(section,'summary',name)
+   for(const k of items)action(section,k,()=>dispatch(k))
+  }
   for(const k of ['assistant','assistLinks','connection'])$(k).hidden=!visible('AI')
   info.hidden=!visible('AI')
+  for(const b of $('assistLinks').children)b.hidden=!allowed(b.textContent)
   $('autoLocal').disabled=!visible('AI')
   $('publishShortcut').hidden=!visible('자유연재')
   $('quick').hidden=!visible('아이디어 보관함')
@@ -320,10 +338,12 @@
  }
  function settings(returnToNotes=false){
   sheet('작품별 기능')
-  make(panel,'p','장르에 맞게 시작하고 필요한 메뉴만 남기세요. 숨겨도 데이터는 유지됩니다.')
+  make(panel,'small','기능을 숨겨도 자료는 유지됩니다.')
   const area=make(panel,'section')
-  make(panel,'h3','표시할 기능 · 장르를 바꾸면 추천 구성이 적용됩니다')
-  const grid=make(panel,'div','','uTiles'),checks={}
+  const advanced=make(panel,'details','','menuSettings')
+  make(advanced,'summary','표시할 기능 직접 선택')
+  make(advanced,'p','장르를 바꾸면 추천 구성이 적용됩니다.')
+  const grid=make(advanced,'div','','uTiles'),checks={}
   for(const k of ['AI',...optional,'자유연재']){
    const l=make(grid,'label'),c=make(l,'input');c.type='checkbox';c.checked=visible(k);checks[k]=c;l.append(k)
   }

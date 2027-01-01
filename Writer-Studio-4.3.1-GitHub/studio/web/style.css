@@ -511,3 +511,81 @@ body.focus>header,.focus #workspace .bar,.focus #workspace footer,.focus #previe
 .genreGrid button[aria-pressed=true]::before{content:'✓ '}
 .genreDialog .uRow{justify-content:flex-end;align-items:baseline}
 .genrePreview{font-size:13px;line-height:1.7;color:var(--muted)}
+
+/* Workspace controls */
+button:focus-visible,summary:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.uMenu details.navGroup{padding:0;margin:6px 0;border-bottom:none}
+.uMenu .navGroup summary,.menuSettings summary,#deskHelp summary{padding:13px 8px;cursor:pointer;color:var(--fg);font-weight:600}
+.uMenu .navGroup button{padding-left:22px}
+.menuSettings{margin-top:16px;border-block:1px solid var(--border)}
+#deskHelp:not(:has(#hint:not(:empty))){display:none}
+#deskHelp summary{color:var(--muted);font-size:13px}
+.exportTools{position:relative;margin-left:auto}
+.exportTools summary{cursor:pointer;font-size:13px;padding:9px;white-space:nowrap}
+.exportTools>div{position:absolute;right:0;top:100%;display:flex;gap:8px;z-index:6;padding:10px;background:var(--bg);border:1px solid var(--border);box-shadow:0 8px 26px #0001;border-radius:12px;white-space:nowrap}
+.exportTools #download,#rangeAction,#newThread,#localReview{background:var(--active);color:var(--accent);font-weight:600}
+#aiBox .aiTop,#aiBox #modeBar,#aiBox #chatTools{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;padding:12px 16px;flex:none}
+#aiBox .aiTop b,#aiBox button{word-break:keep-all}
+#aiBox .aiTop b,#aiBox #aiClose,#aiBox #rangeAction,#chatTools button{flex-shrink:0;white-space:nowrap}
+#aiBox #modeBar{overflow:visible;background:var(--paper)}
+#aiBox #modeBar select,#aiBox #engine,#aiBox #threads{flex:1;min-width:0;text-overflow:ellipsis}
+#aiBox select,.book-review select{max-width:100%;padding:8px;border-radius:9px}
+#aiBox button,.book-review button{border-radius:9px;padding:9px 13px;min-height:36px;font-size:13px}
+#aiBox #modeBar button{padding:9px 13px;font-size:13px}
+#aiBox #chatTools{padding:0 0 10px;margin-top:0}
+#aiBox #clearChat:disabled{display:none}
+#aiBox #usage{font-size:12px;background:transparent;color:var(--muted);margin:0 0 10px;padding:0}
+#aiBox #usage small{display:block;padding:8px;line-height:1.7}
+#aiBox #conversation .welcome{padding:clamp(12px,5vh,48px) 4px;text-align:left}
+#aiBox #conversation .welcome p{font-size:13px;margin:6px 0 16px}
+#aiBox #conversation .welcome button{display:block;width:100%;margin:8px 0;text-align:left;border-radius:12px;background:var(--paper);padding:12px 15px;line-height:1.5}
+#aiBox #conversation .welcome button:after{content:'↗';float:right;color:var(--accent)}
+#aiBox #conversation .welcome button:hover,#aiBox #rangeAction:hover,#aiBox #newThread:hover{background:var(--active);border-color:var(--accent)}
+#aiBox #chatConsent{display:grid;gap:4px;color:var(--muted);margin-bottom:10px}
+#aiBox #chatConsent label{color:var(--fg)}
+#chatScope{font-size:12px}
+#aiBox #aiState:empty,#aiBox .row:has(>select[hidden]):not(:has(>:not([hidden]))){display:none}
+#aiBox #aiState{overflow-wrap:anywhere}
+#aiBox #aiPage{min-width:0;overscroll-behavior:contain}
+#aiBox #questionAI{border-radius:12px;display:block}
+#aiBox .controls{gap:8px;align-items:center}
+#aiBox #runAI,.book-review button.primary{padding:10px 18px}
+#aiBox .controls button{white-space:nowrap}
+#aiBox #aiState button{color:var(--accent);text-decoration:underline}
+#aiBox .aiTop b{white-space:nowrap}
+.book-review .row{flex-wrap:wrap}
+.book-review textarea{width:100%}
+@media(max-width:740px){
+ #workspace .bar{flex-wrap:nowrap;overflow:visible;gap:2px;padding:6px}
+ #workspace .bar>*{min-width:0;flex:0 1 auto}
+ #workspace .bar select,#workspace .bar button,.exportTools summary{padding:7px 4px;font-size:12px}
+ #workspace .bar .exportTools{flex:none}
+ #aiBox[open]{width:100vw;max-width:100vw;border-radius:0}
+ #aiBox .aiTop,#aiBox #modeBar{gap:5px;padding:9px 12px}
+ #aiBox #chatTools{gap:4px}
+ #aiBox button,#aiBox #modeBar button{padding:8px 10px}
+ #aiBox #aiPage{padding:12px}
+ #aiBox #conversation .welcome{padding:14px 2px}
+ #aiBox .aiTop b{font-size:13px}
+ #aiBox #engine{font-size:12px}
+ #aiBox #chatConsent{font-size:12px}
+ #aiBox #conversation .welcome button{padding:10px}
+}
+#aiBox.confirming #chatConsent{display:none}
+#aiBox #aiPage>.row:has(#preset){margin:0 0 12px}
+#aiBox #aiPage>#response:empty{display:none}
+.book-review .row:first-child{justify-content:space-between;margin:0 0 16px}
+.book-review h2{font-size:21px;margin:0}
+.book-review p:empty{display:none}
+.book-review textarea{background:var(--paper);border:1px solid var(--border);padding:12px;line-height:1.6}
+.book-review select{flex:1 1 120px;min-width:0}
+.book-review p{color:var(--muted);font-size:13px}
+.book-review .row:has(.primary){justify-content:flex-end}
+#aiBox #aiPage>.controls{margin-top:10px}
+#aiBox #aiPage .controls:has(>label[hidden]):has(>#runAI[hidden]):has(>#localReview[hidden]){display:none}
+#aiBox.chatting #conversation:has(.welcome){scrollbar-gutter:stable}
+#aiBox #chatTools #threads{font-size:13px}
+@media(max-height:640px){
+ #aiBox.chatting #conversation{min-height:74px;flex-basis:74px}
+ #aiBox .aiTop,#aiBox #modeBar{padding-block:5px}
+}

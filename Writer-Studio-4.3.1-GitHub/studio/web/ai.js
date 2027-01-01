@@ -36,6 +36,7 @@ const writerAI=(()=>{
   let approve=null,draft=''
   function clear(){
     if(approve){approve=null;scope()}
+    box.classList.remove('confirming')
     seq++
     out.replaceChildren()
     evidence.replaceChildren()
@@ -64,6 +65,7 @@ const writerAI=(()=>{
     const s=await api('ai-status',{project:id})
     if(root!==id||working)return
     available=s
+    if(!pending)$('assistant').textContent=s.mac||s.cloud?'✧ AI 채팅':'✧ 원고 검색'
     $('connection').textContent=s.mac?'● Mac AI 사용 가능':s.cloud?s.provider+' 키 설정됨':'AI 미연결 · 원고 검색 가능'
     $('retrievalMode').options[1].disabled=!s.neural
     if(!s.neural)$('retrievalMode').value='keyword'
@@ -73,6 +75,7 @@ const writerAI=(()=>{
     if(s.cloud)engine.add(new Option(s.provider+' · '+s.model,s.provider))
     if(!engine.options.length)engine.add(new Option('원고 검색만 가능','검색'))
     if([...engine.options].some(o=>o.value===old))engine.value=old
+    $('usage').hidden=!s.cloud||mode==='원고 검색'
     const stats=$('metrics')
     stats.textContent=s.cloud?'작품 누적 '+s.calls+'회 · '+s.tokens.toLocaleString()+' 토큰':'외부 AI 미연결'
     if(s.provider==='Groq'){
@@ -93,12 +96,18 @@ const writerAI=(()=>{
     mode=k
     window.proofMode?.(k)
     tool.value=k
+    for(const opt of tool.options)opt.hidden=opt.value==='말투 분석'&&!window.menuVisible('등장인물')
+    $('rangeAction').hidden=['원고 검색','표현 추천'].includes(k)
+    $('usage').open=false
+    $('usage').hidden=!available?.cloud||k==='원고 검색'
+    $('engine').hidden=k==='원고 검색'
     $('retrievalMode').hidden=k!=='원고 검색'
     input.hidden=k==='독자 시점'
     $('selectionLabel').hidden=input.hidden||!selection.trim()
     input.value=''
-    input.placeholder=modes[k]
-    $('aiHint').textContent=current.title+' · '+modes[k]
+    input.placeholder=({'원고 검색':'검색어 입력','표현 추천':'원하는 표현이나 상황 입력','말투 분석':'인물 이름 입력 또는 위에서 선택'})[k]||'추가 요청 (선택)'
+    $('aiHint').textContent=modes[k]
+    $('aiHint').hidden=['원고 검색','표현 추천','말투 분석'].includes(k)
     box.classList.toggle('chatting',k==='AI 채팅')
     $('chatTools').hidden=$('conversation').hidden=k!=='AI 채팅'
     $('chatConsent').hidden=k!=='AI 채팅'||!['Groq','OpenAI'].includes(engine.value)
@@ -112,12 +121,19 @@ const writerAI=(()=>{
     engine.disabled=k==='원고 검색'
     $('runAI').hidden=engine.value==='검색'&&k!=='원고 검색'
     $('runAI').textContent=k==='원고 검색'?'작품 검색':['Groq','OpenAI'].includes(engine.value)?'전송 범위 확인':'기기에서 분석'
-    if($('runAI').hidden)state.textContent='AI 모델이 연결되지 않았습니다. 원고 검색과 기본 규칙 점검을 이용할 수 있습니다.'
+    const offline=$('runAI').hidden
+    if(offline){
+      state.textContent='AI 미연결 · 원고 검색과 기본 점검은 사용할 수 있어요.'
+      if(k!=='AI 채팅')button(state,'원고 검색',()=>switchMode('원고 검색'))
+    }
+    input.disabled=offline&&k!=='말투 분석'
+    if(offline&&k==='AI 채팅')input.hidden=true
+    $('localReview').classList.toggle('primary',offline)
     $('aiPage').scrollTop=0
     if(k==='AI 채팅'){
       input.value=draft
       scope()
-      input.placeholder='작품에 대해 질문하세요 · Enter 전송 / Shift+Enter 줄바꿈'
+      input.placeholder='작품에 대해 질문하세요'
       chatLog()
       listThreads().catch(e=>state.textContent=e.message)
       input.focus()
@@ -129,11 +145,15 @@ const writerAI=(()=>{
     p.replaceChildren()
     if(!chat.length&&!question){
       const welcome=el(p,'div','','welcome')
-      el(welcome,'b','작품에 대해 무엇이 궁금하세요?')
-      el(welcome,'p','답변과 참고 자료는 이 작품의 대화 기록에 저장됩니다.')
-      for(const task of ['문장 교정','충돌 감지','독자 시점'])button(welcome,task,()=>switchMode(task))
-      for(const sample of ['이 장면의 핵심 사건을 요약해 줘','아직 회수되지 않은 복선은 뭐야?','이번 화의 전개 속도는 어때?']){
-        button(welcome,sample,()=>{input.value=sample;clear();input.focus()})
+      if(engine.value==='검색'){
+        el(welcome,'b','원고에서 찾아볼까요?')
+        button(welcome,'원고 검색 열기',()=>switchMode('원고 검색'))
+      }else{
+        el(welcome,'b','무엇을 함께 살펴볼까요?')
+        el(welcome,'p','대화는 이 작품에 저장돼요.')
+        const examples=['이 장면의 핵심 사건을 요약해 줘','이번 화의 전개 속도는 어때?']
+        if(window.menuVisible('복선'))examples.push('아직 회수되지 않은 복선은 뭐야?')
+        for(const sample of examples)button(welcome,sample,()=>{input.value=sample;clear();input.focus()})
       }
     }
     for(const turn of chat){
@@ -166,6 +186,7 @@ const writerAI=(()=>{
     working=on
     $('conversation').inert=on
     for(const id of ['threads','newThread','clearChat','questionAI','directChat','runAI','engine','useSelected','aiClose'])$(id).disabled=on
+    if(!on&&engine.value==='검색'&&mode==='AI 채팅')input.disabled=true
     $('modeBar').inert=on
     $('clearChat').disabled=on||!thread
     box.setAttribute('aria-busy',String(on))
@@ -196,7 +217,7 @@ const writerAI=(()=>{
       unsaved=false
       $('directChat').checked=false
       input.value='';draft=''
-      chatLog()
+      scope();chatLog()
       await listThreads()
     }catch(e){state.textContent=e.message}
     finally{chatLock(false);input.focus()}
@@ -224,8 +245,8 @@ const writerAI=(()=>{
   }
   function scope(){
     const direct=$('directChat').checked
-    $('chatScope').textContent=engine.value+'에 질문, 직전 대화 일부, 관련 원고·설정 최대 10개 전송 · 유료 플랜은 과금 가능. '+(direct?'창을 닫으면 동의가 초기화됩니다.':'Enter로 준비 후 한 번 더 눌러 전송하세요.')
-    $('runAI').textContent=direct||engine.value==='Mac'?'보내기 ↑':'전송 준비 ↵'
+    $('chatScope').textContent=engine.value+'에 질문·직전 대화 일부·자료 최대 10개 전송 · 유료 플랜 과금 가능'
+    $('runAI').textContent=direct||engine.value==='Mac'?'보내기 ↑':'전송 전 확인 ↵'
   }
   $('directChat').onchange=()=>{clear();scope();input.focus()}
   input.addEventListener('keydown',e=>{
@@ -260,7 +281,7 @@ const writerAI=(()=>{
       const sources=plan.sources.map(({id,title,text})=>({id,title,text}))
       async function deliver(){
         if(ticket!==seq)return
-        approve=null;scope()
+        approve=null;scope();box.classList.remove('confirming')
         out.replaceChildren()
         chatLock(true)
         state.textContent='답변 생성 중…'
@@ -297,6 +318,7 @@ const writerAI=(()=>{
       el(preview,'summary','전송 내용 확인')
       el(preview,'pre',question+(history?'\n'+history:''))
       for(const s of sources)el(preview,'pre',s.id+' · '+s.title+'\n'+s.text)
+      box.classList.add('confirming')
       approve=deliver
       $('runAI').textContent='동의하고 보내기 ↵'
       input.disabled=false
@@ -494,7 +516,7 @@ const writerAI=(()=>{
   tool.setAttribute('aria-label','AI 도구')
   for(const k of Object.keys(modes))tool.add(new Option(k))
   tool.onchange=()=>switchMode(tool.value)
-  button($('modeBar'),'AI 채팅',()=>switchMode('AI 채팅'))
+
   async function launch(requested){
     if(busy||working)return
     if(!current){$('status').textContent='작품을 먼저 만들어 주세요.';return}
@@ -502,16 +524,18 @@ const writerAI=(()=>{
     selection=body.value.slice(body.selectionStart,body.selectionEnd)
     $('selectionLabel').hidden=!selection.trim()
     $('useSelected').checked=!!selection.trim()
+    if(box.open)return
     box.showModal()
+    $('modeBar').inert=true
     state.textContent='작품 불러오는 중…'
     try{
       await flush()
       await refresh()
       if(!box.open)return
-      switchMode(pending&&!requested?'설정 추출':requested||'AI 채팅')
+      switchMode(pending&&!requested?'설정 추출':requested||(engine.value==='검색'?'원고 검색':'AI 채팅'))
       if(pending&&!requested){render(pending.plan,pending.result,pending.req);pending=null}
-      $('assistant').textContent='✧ AI 채팅'
-    }catch(e){state.textContent=e.message}
+      $('assistant').textContent=engine.value==='검색'?'✧ 원고 검색':'✧ AI 채팅'
+    }catch(e){state.textContent=e.message}finally{if(!working)$('modeBar').inert=false}
   }
   $('assistant').onclick=()=>launch()
   $('runAI').onclick=()=>(approve?approve():execute()).catch(e=>state.textContent=e.message)
@@ -595,7 +619,7 @@ const writerAI=(()=>{
     results.replaceChildren()
     job=jobs.get(key())
     msg.textContent=''
-    note.textContent='원고 목록 순으로 분석합니다. 독자 시점은 회차와 장면만 읽습니다. 기본 점검은 규칙과 등록 인물의 대사 통계만 제공합니다.'
+    note.textContent=mode.value==='독자 시점'?'회차와 장면만 원고 순서대로 읽습니다.':'원고 순서대로 분석합니다.'
     progress.hidden=start.hidden=true
     q.value=job?.req.question||''
     engine.replaceChildren()
@@ -606,7 +630,7 @@ const writerAI=(()=>{
     labelAction()
     prepare.disabled=!cloudReady&&engine.length===1
     if(mode.value==='설정 추출')note.textContent+=' 기본 점검은 발화자 이름과 일부 장소·조직·사건 표현만 찾습니다.'
-    if(!cloudReady)msg.textContent=prepare.disabled?'이 기능은 AI 연결이 필요합니다. Render → Environment에서 GROQ_API_KEY를 설정하고 재배포하세요.':'AI 키 없음 · 기본 점검으로 실행할 수 있습니다.'
+    if(!cloudReady)msg.textContent=prepare.disabled?'AI 연결이 필요한 기능입니다.':'기본 점검만 가능합니다.'
     if(job){
       job.reports.forEach((r,i)=>card(r,i))
       status()
@@ -623,6 +647,7 @@ const writerAI=(()=>{
       (['Groq','OpenAI'].includes(req.engine)?'\n'+req.engine+'에 선택 범위의 본문과 제목, 요청, 이전 분석 요약'+(['독자 시점','오류 탐지','문장 교정'].includes(req.mode)?'':' 및 관련 설정(이미지 제외)')+(req.history?' 및 직전 질의응답':'')+'을 구간별로 전송합니다. 남은 요청 '+(plan.count-n)+'회. 무료 한도 확인 · 유료 플랜은 과금될 수 있습니다.':'\n외부 AI 전송 없음.')+
       '\n같은 탭에서 중단·재개 가능 · 새로고침하면 결과가 사라집니다. 원고나 설정 변경 후에는 새 분석이 필요합니다.'
     start.hidden=active||n===plan.count||(req.engine!=='검색'&&req.engine!==cloudReady)
+    prepare.classList.toggle('primary',start.hidden)
     start.textContent=['Groq','OpenAI'].includes(req.engine)?'전송에 동의하고 '+(n?'이어하기':'시작'):(n?'이어하기':'점검 시작')
   }
   async function open(src,quote){
@@ -680,7 +705,7 @@ const writerAI=(()=>{
     make(refs,'summary','분석 원문 및 대조 자료')
     for(const s of sources)make(refs,'pre',s.id+' · '+s.title+'\n'+s.text)
   }
-  const prepare=btn(controls,'새 분석 범위 확인',async()=>{
+  const prepare=btn(controls,'분석 범위 확인',async()=>{
     if(active)return
     if(job?.reports.length&&!confirm('이 유형의 이전 검토 결과를 새 분석으로 교체할까요?'))return
     const req={...range(),project:root,mode:mode.value,question:q.value.trim(),engine:engine.value}
@@ -695,6 +720,7 @@ const writerAI=(()=>{
     display()
     if(req.engine==='검색')start.click()
   })
+  prepare.classList.add('primary')
   const start=btn(controls,'시작',async()=>{
     if(active||!job)return
     const {req,plan,reports}=job
@@ -725,9 +751,11 @@ const writerAI=(()=>{
   pause.hidden=true
   dlg.onclose=()=>{stop=true}
   function labelAction(){
-    prepare.textContent=engine.value==='검색'?'범위 기본 점검 시작':'새 분석 범위 확인'
-    start.hidden=!job||engine.value!==job.req.engine||job.reports.length===job.plan.count
+    prepare.textContent=engine.value==='검색'?'기본 점검 시작':'분석 범위 확인'
+    start.hidden=!job||q.value.trim()!==job.req.question||engine.value!==job.req.engine||job.reports.length===job.plan.count
+    prepare.classList.toggle('primary',start.hidden)
   }
+  q.oninput=labelAction
   engine.onchange=labelAction
   mode.onchange=display
   window.reviewRange=async(requested,area='전체 원고',question='')=>{
@@ -735,11 +763,24 @@ const writerAI=(()=>{
     await flush()
     cloudReady=(await api('ai-status',{project:root})).provider
     $('aiBox').close()
+    for(const opt of mode.options){
+      const feature={'복선 분석':'복선','말투 분석':'등장인물','정보 추적':'정보 추적'}[opt.value]
+      opt.hidden=!!feature&&!window.menuVisible(feature)
+    }
     mode.value=modes.includes(requested)?requested:'AI 채팅'
     scope.value=area
     display()
-    if(question)q.value=question
+    if(question){q.value=question;labelAction()}
     dlg.showModal()
   }
-  btn($('modeBar'),'범위 분석',()=>window.reviewRange($('modeBar').querySelector('select').value,body.selectionStart!==body.selectionEnd?'선택한 문장':'전체 원고',$('questionAI').value),'primary')
+  const rangeAction=make($('modeBar'),'button','범위 분석')
+  rangeAction.id='rangeAction'
+  rangeAction.onclick=async()=>{
+    rangeAction.disabled=true
+    try{
+      const task=$('modeBar').querySelector('select').value
+      await window.reviewRange(task,$('useSelected').checked?'선택한 문장':'전체 원고',$('questionAI').value)
+    }catch(e){$('aiState').textContent=e.message}
+    finally{rangeAction.disabled=false}
+  }
 })()

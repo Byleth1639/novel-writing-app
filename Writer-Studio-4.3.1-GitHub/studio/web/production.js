@@ -47,7 +47,7 @@ const production=(()=>{
   async function panel(name,render){
     if(busy)return
     await flush()
-    $('panelName').textContent=name
+    $('panelName').textContent=name==='집필 통계'?'집필 통계·목표':name
     main.replaceChildren()
     notice.textContent=''
     if(!box.open)box.showModal()
@@ -166,8 +166,8 @@ const production=(()=>{
     const name=field(controls,'연재 제목')
     const state=select(controls,'준비 상태',['집필 중','작성 완료','교정 완료','연재 예정','연재 완료'])
     const date=field(controls,'연재 일시','','datetime-local')
-    const format=select(controls,'문단 간격',['원문 그대로','문단 사이 한 줄','대사와 서술 사이 한 줄'])
-    const width=select(controls,'화면 너비',['320px','375px','430px'],'375px')
+    const format=select(controls,'문단 간격',['원문 그대로','문단 사이 한 줄','대사와 서술 사이 한 줄','빈 줄 제거','연속된 빈 줄 정리','문단마다 두 줄 띄우기'])
+    const width=select(controls,'화면 너비',['320px','360px','375px','390px','412px','430px','480px','600px'],'375px')
     const count=make(controls,'b')
     const phone=make(layout,'div','','phone')
     let episode,raw='',text='',changed=false
@@ -180,7 +180,10 @@ const production=(()=>{
       const dialogue=s=>/^\s*["“‘「『]/.test(s)
       const lines=raw.split('\n').filter(x=>x.trim())
       text=raw
-      if(format.selectedIndex)text=lines.map((s,i)=>i===0?s:(format.selectedIndex===1||dialogue(lines[i-1])!==dialogue(s)?'\n\n':'\n')+s).join('')
+      if(format.selectedIndex===3)text=lines.join('\n')
+      else if(format.selectedIndex===4)text=raw.replace(/\n(?:[ \t]*\n){2,}/g,'\n\n')
+      else if(format.selectedIndex===5)text=lines.join('\n\n\n')
+      else if(format.selectedIndex)text=lines.map((s,i)=>i===0?s:(format.selectedIndex===1||dialogue(lines[i-1])!==dialogue(s)?'\n\n':'\n')+s).join('')
       let long=0
       for(const s of text.split('\n')){
         const line=make(phone,'div',s||'\u00a0',dialogue(s)?'speech':'')
@@ -220,9 +223,23 @@ const production=(()=>{
     const publish=make(controls,'div','','distribution')
     controls.insertBefore(publish,state)
     const prefix='dest.'+(document.documentElement.dataset.user||'local')+'.'+root+'.'
-    const sites={'munpia.com':'문피아','novelpia.com':'노벨피아'}
-    const site=select(publish,'연재 플랫폼',Object.entries(sites))
-    site.value=localStorage.getItem(prefix+'last') in sites?localStorage.getItem(prefix+'last'):'munpia.com'
+    const platforms={
+      '즐겨찾기 자동 입력 · 복사':{'munpia.com':'문피아','novelpia.com':'노벨피아'},
+      '국내 · 복사 후 이동':{'joara.com':'조아라','novel.naver.com':'네이버 웹소설','postype.com':'포스타입','brunch.co.kr':'브런치스토리','blog.naver.com':'네이버 블로그','tistory.com':'티스토리'},
+      '해외 · 복사 후 이동':{'wattpad.com':'Wattpad','royalroad.com':'Royal Road','webnovel.com':'WebNovel','scribblehub.com':'Scribble Hub','kakuyomu.jp':'카쿠요무','syosetu.com':'소설가가 되자','pixiv.net':'pixiv','medium.com':'Medium','substack.com':'Substack'},
+      '기타':{custom:'직접 입력'}
+    }
+    const sites=Object.assign({},...Object.values(platforms))
+    const site=select(publish,'연재 플랫폼',[])
+    for(const [label,items] of Object.entries(platforms)){
+      const group=make(site,'optgroup')
+      group.label=label
+      for(const [domain,title] of Object.entries(items))group.append(new Option(title,domain))
+    }
+    const lastSite=localStorage.getItem(prefix+'last')
+    site.value=Object.hasOwn(sites,lastSite)?lastSite:'munpia.com'
+    const canAuto=()=>['munpia.com','novelpia.com'].includes(site.value)
+    const manual=make(publish,'small','본문을 복사해 새 탭을 엽니다. 붙여넣은 뒤 사이트에서 직접 등록하세요.')
     const config=make(publish,'details')
     const summary=make(config,'summary','글쓰기 주소 설정')
     const address=field(config,'이 작품의 새 회차 글쓰기 주소','','url')
@@ -234,13 +251,20 @@ const production=(()=>{
       try{saved=JSON.parse(localStorage.getItem(key()))}catch{}
       address.value=Array.isArray(saved)?saved[0]||'':''
       config.open=!address.value
+      manual.hidden=canAuto()
+      mark.hidden=autoButton.hidden=autoHelp.hidden=!canAuto()
+      copyOpen.classList.toggle('primary',!canAuto())
+      installed()
       summary.textContent=sites[site.value]+' 글쓰기 주소 '+(address.value?'변경':'설정')
       notice.textContent=''
     }
     function saveAddress(){
       let u
       try{u=new URL(address.value.trim())}catch{config.open=true;address.focus();throw Error('새 회차 글쓰기 주소를 입력하세요.')}
-      if(u.protocol!=='https:'||u.username||u.password||u.port||!(u.hostname===site.value||u.hostname.endsWith('.'+site.value))||/[?&#](access_token|token|password|session|code)=/i.test(u.href)){
+      if(u.protocol!=='https:'||u.username||u.password||u.port||
+        (site.value!=='custom'&&!(u.hostname===site.value||u.hostname.endsWith('.'+site.value)))||
+        [...u.searchParams.keys()].some(k=>/^(access_token|token|password|session|code|api_key|auth|secret)$/i.test(k))||
+        /(?:^|[?&#])(access_token|token|password|session|code|api_key|auth|secret)=/i.test(u.hash)){
         config.open=true;throw Error(sites[site.value]+'의 안전한 글쓰기 주소를 확인하세요.')
       }
       localStorage.setItem(key(),JSON.stringify([u.href]))
@@ -250,7 +274,7 @@ const production=(()=>{
     }
     btn(config,'주소 저장',()=>{saveAddress();notice.textContent='주소 저장 완료'})
     btn(config,'주소 지우기',()=>{localStorage.removeItem(key());restore()})
-    site.onchange=restore;restore()
+    site.onchange=restore
     function ready(){
       if(!episode||episode.id!==+choice.value||!text.trim())throw Error('회차와 본문을 확인하세요.')
     }
@@ -310,6 +334,7 @@ const production=(()=>{
     }
     async function launch(auto){
       ready()
+      if(auto&&!canAuto())throw Error('이 연재처는 복사 후 이동만 지원합니다.')
       const url=saveAddress()
       if(auto&&!name.value.trim())throw Error('회차 제목을 입력하세요.')
       const pending=copy(auto?'WS-DRAFT-1:'+JSON.stringify({url,title:name.value.trim(),text,until:Date.now()+600000}):text)
@@ -319,12 +344,13 @@ const production=(()=>{
       if(!tab)throw Error('복사 완료 · 팝업을 허용하고 다시 시도하세요.')
       tab.location.replace(url)
     }
-    btn(publish,'자동 입력용 새 탭 열기 ↗',()=>launch(true),'primary')
-    make(publish,'small','새 탭에서 10분 안에 즐겨찾기를 누르세요. 자동 게시되지 않습니다.')
-    btn(publish,'본문 복사하고 새 탭 열기 ↗',()=>launch(false))
+    const autoButton=btn(publish,'자동 입력용 새 탭 열기 ↗',()=>launch(true),'primary')
+    const autoHelp=make(publish,'small','새 탭에서 10분 안에 즐겨찾기를 누르세요. 자동 게시되지 않습니다.')
+    const copyOpen=btn(publish,'본문 복사하고 새 탭 열기 ↗',()=>launch(false))
     const simple=make(publish,'div','','row')
     btn(simple,'제목 복사',()=>copy(name.value))
     btn(simple,'본문 복사',()=>{ready();return copy(text)})
+    btn(simple,'제목 + 본문',()=>{ready();return copy(name.value.trim()+'\n\n'+text)})
     const setup=make(publish,'details')
     make(setup,'summary','선택 사항 · Chrome 확장 프로그램')
     make(setup,'b','Writer Studio Connect')
@@ -351,11 +377,11 @@ const production=(()=>{
       delete document.documentElement.dataset.wsConnect
       document.dispatchEvent(new Event('ws-probe'))
       const ok=document.documentElement.dataset.wsConnect==='1'
-      setup.hidden=ok
-      transfer.hidden=guide.hidden=!ok
+      setup.hidden=ok||!canAuto()
+      transfer.hidden=guide.hidden=!ok||!canAuto()
       return ok
     }
-    installed()
+    restore()
     const extra=make(controls,'details')
     make(extra,'summary','문단 정리 · 준비 상태 · 내보내기')
     extra.append(state,date.parentElement,format,width)
@@ -654,9 +680,8 @@ const production=(()=>{
     if(window.menuVisible('자유연재'))btn(row,'연재 준비',()=>panel('자유연재',release))
     btn(row,'회차 요약',()=>panel('회차 요약',summaries))
     const upcoming=data.episodes.filter(x=>x.value.state==='연재 예정').sort((a,b)=>a.value.date.localeCompare(b.value.date))
-    make(main,'h3','연재 예정')
-    if(!upcoming.length)make(main,'small','예약한 일정이 없습니다.')
-    for(const ep of upcoming)make(main,'p',ep.value.date.replace('T',' ')+'  ·  '+ep.value.title)
+    if(upcoming.length&&window.menuVisible('자유연재'))make(main,'h3','연재 예정')
+    if(window.menuVisible('자유연재'))for(const ep of upcoming)make(main,'p',ep.value.date.replace('T',' ')+'  ·  '+ep.value.title)
     make(main,'h3','원고 바로가기')
     for(const ep of data.episodes){
       const line=make(main,'div','','row entry')
@@ -667,15 +692,50 @@ const production=(()=>{
   }
   async function settings(){
     make(main,'h3','편집기 환경')
-    const row=make(main,'div','','row')
-    for(const id of ['font','size','line']){
+    const typeGrid=make(main,'div','','typeGrid')
+    const demo=make(main,'div','','typeSample')
+    const example=make(demo,'p','새벽빛이 창문을 타고 방 안으로 흘러들었다.\n“오늘은 어디까지 갈 수 있을까?”')
+    const fontNote=make(main,'small')
+    const selectors={}
+    function preview(){
+      const font=$('font').selectedOptions[0]
+      for(const [id,prop] of editorPrefs){
+        if(id==='pageWidth')demo.style.maxWidth=$(id).value
+        else example.style[prop]=$(id).value
+      }
+      fontNote.textContent=font.dataset.family?'Google Fonts · 선택한 글꼴을 불러오는 중…':'이 기기의 기본 글꼴을 사용합니다.'
+      if(font.dataset.family){
+        document.fonts.load('18px "WS '+font.dataset.family+'"','가').then(faces=>{
+          if(!faces.length)throw Error()
+          if(font.selected)fontNote.textContent='Google Fonts · '+font.textContent+' 적용됨'
+        }).catch(()=>{if(font.selected)fontNote.textContent='글꼴 연결 실패 · 기기 기본 글꼴로 표시합니다.'})
+      }
+    }
+    for(const [id] of editorPrefs){
       const original=$(id)
-      const l=make(row,'label',original.getAttribute('aria-label')+' ')
+      const l=make(typeGrid,'label',original.getAttribute('aria-label'))
       const copy=original.cloneNode(true)
       copy.removeAttribute('id')
+      copy.hidden=false
       copy.value=original.value
-      copy.onchange=()=>{original.value=copy.value;original.onchange()}
+      copy.onchange=()=>{original.value=copy.value;editorStyle();preview()}
+      selectors[id]=copy
       l.append(copy)
+    }
+    preview()
+    const row=make(main,'div','','row')
+    const profiles={
+      '기본':editorPrefs.map(x=>x[2]),
+      '소설 원고':['"WS Gowun Batang", serif','19px','2','0em','820px'],
+      '가볍게 읽기':['"WS Gowun Dodum", sans-serif','17px','1.8','0em','700px'],
+      '큰 글씨':['"WS Nanum Gothic", sans-serif','24px','2.2','0.04em','980px'],
+      '교정용':['"WS Nanum Gothic Coding", sans-serif','18px','2.4','0.04em','820px']
+    }
+    const preset=select(row,'편집기 프리셋',[['','추천 조합'],...Object.keys(profiles)])
+    preset.onchange=()=>{
+      if(!preset.value)return
+      editorPrefs.forEach(([id],i)=>{selectors[id].value=$(id).value=profiles[preset.value][i]})
+      editorStyle();preview();preset.value=''
     }
     const theme=select(row,'화면 테마',['라이트','다크'],document.body.classList.contains('dark')?'다크':'라이트')
     theme.onchange=()=>$('theme').click()
@@ -694,12 +754,13 @@ const production=(()=>{
   }
   const dash=btn($('advanced'),'대시보드',()=>panel('대시보드',dashboard))
   $('library').prepend(dash)
-  btn($('advanced'),'설정',()=>panel('설정',settings))
+  const openSettings=btn($('advanced'),'설정',()=>panel('설정',settings))
+  $('typeset').onclick=()=>openSettings.click()
   btn($('advanced'),'회차 요약',()=>panel('회차 요약',summaries))
   for(const [label,render] of [['장면 시각화',battle],['자유연재',release],['집필 통계',stats]]){
     btn($('advanced'),label,()=>panel(label,render))
   }
-  btn($('advanced'),'독자 시점',()=>writerAI.reader())
+
   btn($('advanced'),'버전 비교',run(history))
   $('archives').onclick=()=>panel('백업 및 복구',archives).catch(report)
   return {compare,unsaved:()=>box.open&&unsaved()}

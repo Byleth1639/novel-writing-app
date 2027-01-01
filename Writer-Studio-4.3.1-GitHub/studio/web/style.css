@@ -615,3 +615,173 @@ body.focus #chatDock{display:none}
 .scenery button[aria-pressed=true]::after{width:19px;background:#fffaf0}
 @media(max-width:740px){.scenery{inset:14px 14px auto auto}}
 @media(prefers-reduced-motion:reduce){.panorama .shelfScene,.panorama .shelfScene:not(.currentScene){transition:none}}
+
+/* Korean typefaces from Google Fonts. Load only the chosen face. */
+@font-face {
+  font-family: 'WS Black Han Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/blackhansans/v24/ea8Aad44WunzF9a-dL6toA8r8nqV.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'WS Do Hyeon';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/dohyeon/v21/TwMN-I8CRRU2zM86HFE3.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'WS Gaegu';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/gaegu/v23/TuGfUVB6Up9NU6ZL.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'WS Gowun Batang';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/gowunbatang/v12/ijwSs5nhRMIjYsdSgcMa3wRhXA.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'WS Gowun Dodum';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/gowundodum/v12/3Jn5SD_00GqwlBnWc1TUJF0F.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'WS Gugi';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/gugi/v21/A2BVn5dXywshVA4.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'WS Hahmlet';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/hahmlet/v21/BngXUXpCQ3nKpIo0TfPyfCdXfaeU4RhKONjo.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'WS Hi Melody';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/himelody/v19/46ktlbP8Vnz0pJcqCTbEfw.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'WS Jua';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/jua/v18/co3KmW9ljjAjcw.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'WS Kirang Haerang';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/kiranghaerang/v22/E21-_dn_gvvIjhYON1lpIU4-bcqv.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'WS Nanum Brush Script';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/nanumbrushscript/v26/wXK2E2wfpokopxzthSqPbcR5_gVaxazyjg.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'WS Nanum Gothic';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/nanumgothic/v26/PN_3Rfi-oW3hYwmKDpxS7F_z_g.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'WS Nanum Gothic Coding';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/nanumgothiccoding/v27/8QIVdjzHisX_8vv59_xMxtPFW4IXROwsy6Q.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'WS Nanum Myeongjo';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/nanummyeongjo/v31/9Btx3DZF0dXLMZlywRbVRNhxy1Lr.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'WS Nanum Pen Script';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/nanumpenscript/v25/daaDSSYiLGqEal3MvdA_FOL_3FkN2z4.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'WS Noto Sans KR';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/notosanskr/v40/PbyxFmXiEBPT4ITbgNA5Cgms3VYcOA-vvnIzzuoyeLQ.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'WS Noto Serif KR';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/notoserifkr/v32/3JnoSDn90Gmq2mr3blnHaTZXbOtLJDvui3JOncjmeM52.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'WS Single Day';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/singleday/v20/LYjHdGDjlEgoAcF95EI5jVo.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'WS Song Myung';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/songmyung/v23/1cX2aUDWAJH5-EIC7DIhr1E.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'WS Stylish';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/stylish/v26/m8JSjfhPYriQkk7-fo0.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'WS Sunflower';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/sunflower/v19/RWmPoKeF8fUjqIj7Vc-0sMbiqQ.ttf) format('truetype');
+}
+@font-face {
+  font-family: 'WS Yeon Sung';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/yeonsung/v22/QldMNTpbohAGtsJvUn6xSQ.ttf) format('truetype');
+}
+#workspace .bar #font{max-width:min(148px,26vw);text-overflow:ellipsis}
+#typeset{font-family:Georgia,serif;font-size:16px;color:var(--accent);background:var(--active);font-weight:bold}
+.typeGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px}
+.typeGrid label{font-size:13px;color:var(--muted)}
+.typeGrid select{display:block;width:100%;margin-top:6px;color:var(--fg)}
+.typeSample{background:var(--paper);padding:18px 22px;border:1px solid var(--border);margin:16px auto 8px;border-radius:14px;max-height:32vh;overflow:auto}
+.typeSample p{margin:0;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.typeSample+small{display:block;color:var(--muted);margin:8px 0 16px}
+.distribution select{width:100%;min-width:0}
+@media(max-width:600px){
+ #workspace .bar #font{max-width:24vw}
+ #workspace .bar #typeset{padding-inline:6px;flex:none}
+ .typeGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

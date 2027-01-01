@@ -57,6 +57,9 @@
 <button id="undo" aria-label="실행 취소" title="실행 취소">↶</button><button id="redo" aria-label="다시 실행" title="다시 실행">↷</button>
 <select id="font" aria-label="글꼴"><option value="Ridibatang, Noto Serif KR, AppleMyungjo, serif">바탕</option><option value="serif">명조</option><option value="sans-serif">고딕</option><option value="monospace">고정폭</option></select>
 <select id="size" aria-label="글자 크기"></select><select id="line" aria-label="줄 간격"></select>
+<button id="typeset" aria-label="글꼴 미리보기 및 편집기 설정" title="글꼴 미리보기 및 편집기 설정">Aa</button>
+<select hidden id="tracking" aria-label="자간"><option value="-0.04em">좁게</option><option value="-0.02em">조금 좁게</option><option value="0em">보통</option><option value="0.04em">조금 넓게</option><option value="0.08em">넓게</option></select>
+<select hidden id="pageWidth" aria-label="원고 너비"><option value="580px">좁게</option><option value="700px">아담하게</option><option value="820px">기본</option><option value="980px">넓게</option><option value="100%">화면 가득</option></select>
 <details class="exportTools"><summary>내보내기</summary><div><select id="format" aria-label="파일 형식"><option>TXT</option><option>MD</option><option>DOCX</option></select><button id="download">다운로드</button></div></details>
 </div>
 <div class="paper"><input id="title" placeholder="제목" aria-label="제목"><textarea id="body" placeholder="이야기를 써 내려가세요…" aria-label="원고"></textarea></div>

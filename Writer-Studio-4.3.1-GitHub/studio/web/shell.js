@@ -20,12 +20,12 @@
  const shortcuts=Object.fromEntries([...$('advanced').children,dash].map(b=>[b.textContent,()=>b.click()]))
  const pages=Object.fromEntries([...$('pages').children].map(b=>[b.textContent,b.dataset.page]))
  const groups={
- '홈':['대시보드','최근 작업','집필 목표','서재'],
+ '홈':['대시보드','최근 작업','서재'],
  '집필':['원고','새 회차','장면 추가','회차 요약','버전 비교','찾아 바꾸기','집중 모드'],
- '세계관':['장르 노트','세계관 백과사전','등장인물','인물별 정보','인물 관계도','세계관','세부 설정','세계지도'],
+ '세계관':['세계관 백과사전','등장인물','인물별 정보','인물 관계도','세계관','세부 설정','세계지도'],
  '스토리':['장르 노트','플롯 보드','타임라인','복선','정보 추적','아이디어 보관함','장면 시각화'],
  'AI':['AI 채팅','원고 검색','문장 교정','표현 추천','설정 추출','충돌 감지','말투 분석','독자 시점','복선 분석','오류 탐지','정보 추적 분석','범위 분석'],
- '작품 관리':['집필 통계','자유연재','백업 및 복구','작품별 기능','설정']
+ '작품 관리':['집필 통계·목표','자유연재','백업 및 복구','작품별 기능','설정']
  }
  const sections={'인물과 관계':['등장인물','인물별 정보','인물 관계도','가계','구성원'],'세계와 사회':['세계관','세계지도','세력','종족'],'능력과 시스템':['능력치','마법','기술','습득','소지품'],'경제와 시간':['화폐','시세','거래','달력','기념일']}
  const fantasy=Object.values(sections).flat().filter(k=>!(k in pages)&&!['인물별 정보','세계지도'].includes(k))
@@ -321,7 +321,7 @@
   if(['복선 분석','정보 추적 분석','오류 탐지'].includes(k))return window.reviewRange(k.replace('정보 추적 분석','정보 추적'))
   if(k==='범위 분석')return window.reviewRange('설정 추출')
   if(groups.AI.includes(k))return writerAI.launch(k)
-  const actions={...shortcuts,'장르 노트':()=>genreNotes(),'서재':click('goHome'),'백업 및 복구':click('archives'),'작품별 기능':settings,'집중 모드':()=>change('집중'),'세계지도':click('atlasOpen'),'세부 설정':()=>window.atlasOpen(fantasy.find(visible)),'집필 목표':shortcuts['집필 통계'],'세계관 백과사전':bible,'인물별 정보':()=>profile(),'새 회차':run(()=>create('회차')),'장면 추가':run(()=>create('장면')),'찾아 바꾸기':()=>{
+  const actions={...shortcuts,'장르 노트':()=>genreNotes(),'서재':click('goHome'),'백업 및 복구':click('archives'),'작품별 기능':settings,'집중 모드':()=>change('집중'),'세계지도':click('atlasOpen'),'세부 설정':()=>window.atlasOpen(fantasy.find(visible)),'집필 통계·목표':shortcuts['집필 통계'],'세계관 백과사전':bible,'인물별 정보':()=>profile(),'새 회차':run(()=>create('회차')),'장면 추가':run(()=>create('장면')),'찾아 바꾸기':()=>{
    studio.show('');B.classList.remove('hideR');B.classList.add('drawerR');$('query').closest('details').open=true;$('query').focus()
   },'최근 작업':()=>{
    sheet(k)
@@ -453,7 +453,7 @@
    clearTimeout(timer);results.replaceChildren()
    const q=input.value.trim()
    const keys=q?[...Object.entries(groups).filter(([k])=>visible(k)).flatMap(([,v])=>v),...fantasy]:['새 회차','장르 노트','세계관 백과사전','플롯 보드','AI 채팅','백업 및 복구','작품별 기능']
-   for(const k of [...new Set(keys)].filter(k=>allowed(k)&&k.replaceAll(' ','').includes(q.replaceAll(' ',''))))action(results,'↗　'+k,()=>dispatch(k),'uItem')
+   for(const k of [...new Set(keys)].filter(k=>allowed(k)&&(k==='집필 통계·목표'?'집필통계집필목표':k.replaceAll(' ','')).includes(q.replaceAll(' ',''))))action(results,'↗　'+k,()=>dispatch(k),'uItem')
    if(!q)return
    matches(results,q,rows)
    const hits=make(results,'div')

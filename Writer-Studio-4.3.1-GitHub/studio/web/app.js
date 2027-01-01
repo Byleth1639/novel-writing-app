@@ -333,13 +333,47 @@ bind('download',async()=>{
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 })
-for(const n of [14,16,18,20,22,24,28,32])$('size').add(new Option(n+'px'))
-for(const n of [1.4,1.6,1.8,2,2.2,2.5])$('line').add(new Option('↕ '+n,n))
-for(const [id,prop,def] of [['font','fontFamily','serif'],['size','fontSize','18px'],['line','lineHeight','2']]){
-  $(id).value=localStorage[id]||def
-  $(id).onchange=()=>body.style[prop]=localStorage[id]=$(id).value
-  $(id).onchange()
+const fontGroups={
+ '바탕 · 명조':{'고운바탕':'Gowun Batang','나눔명조':'Nanum Myeongjo','본명조':'Noto Serif KR','송명':'Song Myung','함렛':'Hahmlet'},
+ '고딕 · 돋움':{'고운돋움':'Gowun Dodum','나눔고딕':'Nanum Gothic','본고딕':'Noto Sans KR','나눔고딕코딩':'Nanum Gothic Coding','해바라기':'Sunflower'},
+ '손글씨':{'나눔펜':'Nanum Pen Script','나눔손글씨 붓':'Nanum Brush Script','개구쟁이':'Gaegu','하이멜로디':'Hi Melody','연성':'Yeon Sung','싱글데이':'Single Day'},
+ '개성 있는 글씨':{'도현':'Do Hyeon','주아':'Jua','검은고딕':'Black Han Sans','구기':'Gugi','기랑해랑':'Kirang Haerang','스타일리시':'Stylish'}
 }
+const baseFonts=document.createElement('optgroup')
+baseFonts.label='기기 기본'
+baseFonts.append(...$('font').children)
+$('font').append(baseFonts)
+for(const [label,faces] of Object.entries(fontGroups)){
+  const group=document.createElement('optgroup')
+  group.label=label
+  for(const [name,family] of Object.entries(faces)){
+    const option=new Option(name,'"WS '+family+'", '+(label==='바탕 · 명조'?'serif':'sans-serif'))
+    option.dataset.family=family
+    group.append(option)
+  }
+  $('font').append(group)
+}
+for(let n=12;n<=36;n++)$('size').add(new Option(n+'px'))
+for(let n=12;n<=30;n++)$('line').add(new Option('↕ '+n/10,n/10))
+const editorPrefs=[
+ ['font','fontFamily','serif'],['size','fontSize','18px'],['line','lineHeight','2'],
+ ['tracking','letterSpacing','0em'],['pageWidth','width','820px']
+]
+function editorStyle(){
+  const paper=body.closest('.paper')
+  for(const [id,prop] of editorPrefs){
+    const value=$(id).value
+    if(id==='pageWidth')paper.style.width='min(100%, '+value+')'
+    else body.style[prop]=value
+    localStorage[id]=value
+  }
+}
+for(const [id,,def] of editorPrefs){
+  $(id).value=localStorage[id]||def
+  if(!$(id).value)$(id).value=def
+  $(id).onchange=editorStyle
+}
+editorStyle()
 for(const [id,cls] of Object.entries({theme:'dark',left:'hideL',right:'hideR',focusMode:'focus'})){
   if(localStorage[cls]==='true')document.body.classList.add(cls)
   $(id).onclick=()=>{

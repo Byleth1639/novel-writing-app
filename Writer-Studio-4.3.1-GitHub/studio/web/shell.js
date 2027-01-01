@@ -19,14 +19,110 @@
  const groups={
  '홈':['대시보드','최근 작업','집필 목표','서재'],
  '집필':['원고','새 회차','장면 추가','회차 요약','버전 비교','찾아 바꾸기','집중 모드'],
- '세계관':['세계관 백과사전','등장인물','인물별 정보','인물 관계도','세계관','판타지 설정','세계지도'],
- '스토리':['플롯 보드','타임라인','복선','정보 추적','아이디어 보관함','장면 시각화'],
+ '세계관':['장르 노트','세계관 백과사전','등장인물','인물별 정보','인물 관계도','세계관','판타지 설정','세계지도'],
+ '스토리':['장르 노트','플롯 보드','타임라인','복선','정보 추적','아이디어 보관함','장면 시각화'],
  'AI':['AI 채팅','원고 검색','문장 교정','표현 추천','설정 추출','충돌 감지','말투 분석','독자 시점','복선 분석','오류 탐지','정보 추적 분석','범위 분석'],
  '작품 관리':['집필 통계','자유연재','백업 및 복구','작품별 기능','설정']
  }
  const sections={'인물과 관계':['등장인물','인물별 정보','인물 관계도','가계','구성원'],'세계와 사회':['세계관','세계지도','세력','종족'],'능력과 시스템':['능력치','마법','기술','습득','소지품'],'경제와 시간':['화폐','시세','거래','달력','기념일']}
  const fantasy=Object.values(sections).flat().filter(k=>!(k in pages)&&!['인물별 정보','세계지도'].includes(k))
  const presets={'사용자 지정':[],'정통 판타지':['능력치','습득'],'게임 판타지':[], '현대 판타지':['달력','기념일'],'무협':['마법','종족'],'로맨스':['능력치','마법','기술','습득','소지품','종족','시세'],'일반 소설':fantasy.filter(k=>!['세력','구성원','가계'].includes(k))}
+ // Each category supplies an editable outline in the existing world record.
+ const genres={
+ '일반 소설':['주제/핵심 질문/대립하는 가치/결말의 답','인물 변화/결핍/선택/대가','공간/분위기/상징/변화'],
+ '로맨스':['감정선/두 사람/감정의 계기/전후 변화','관계 전환/이전 관계/결정적 행동/새 관계','오해와 화해/숨긴 진실/오해한 이유/해소 장면','설렘 장면/거리감/대사/여운'],
+ '로맨스 판타지':['혼약/당사자/계약 조건/파기 대가','가문/작위/상속 순위/동맹','사교계/행사/소문/평판 변화','운명/원래 결말/바뀐 선택/감정 변화'],
+ '추리·미스터리':['사건/발생 시각/현장/실제 전말','용의자/동기/기회/숨긴 사실','알리바이/주장한 동선/실제 동선/검증 근거','단서/발견자/겉보기 의미/진짜 의미/공개 회차','반전/독자의 예상/앞서 심은 근거/해답'],
+ '스릴러':['위협/표적/수단/제한 시간','추격/추적자/도주 경로/위기','긴장 변화/불안 요소/폭발 지점/숨 돌릴 장면'],
+ '범죄·느와르':['조직/지휘 체계/이권/내부 갈등','거래/교환 조건/숨은 의도/배신','수사망/추적 대상/증거/빈틈'],
+ '공포·오컬트':['괴이/출현 조건/징후/약점','금기/규칙/위반 결과/예외','공포 연출/감각 단서/기대/실제 위협','의식/절차/대가/실패 결과'],
+ 'SF':['기술/작동 원리/한계/사회적 영향','행성/환경/자원/거주 조건','문명/통치 방식/가치관/갈등','우주 항해/출발지와 목적지/소요 시간/위험'],
+ '디스토피아':['통제 체계/권력자/감시 수단/처벌','계급/특권/금지 사항/이동 조건','저항/목표/연락 방식/발각 위험'],
+ '재난·생존':['재난/원인/확산 경로/안전 조건','생존 물자/보유량/일일 소모/고갈 시점','피난처/수용 인원/취약점/탈출로'],
+ '역사·시대극':['사료/시대/출처/확인된 사실/창작 부분','풍속/신분/의복과 언어/주의할 고증','역사 사건/실제 연표/등장인물의 개입/여파'],
+ '대체역사':['분기점/실제 역사/변경 사건/연쇄 효과','외교/국가별 이해/협상 조건/결과','개혁/제도/저항 세력/장기 변화'],
+ '무협':['문파/계보/문규/적대 세력','무공/초식/내공 조건/상성','경지/돌파 조건/한계/부작용','은원/당사자/발단/청산 조건'],
+ '정통 판타지':['마법 체계/근원/시전 조건/대가','종족 문화/기원/수명/관습','왕국/통치자/자원/분쟁','유물/유래/효과/제약'],
+ '현대 판타지':['각성/계기/등급/능력 제한','길드/소속 인물/계약/경쟁 관계','던전/입장 조건/공략/보상'],
+ '게임 판타지':['퀘스트/목표/실패 조건/보상','스킬/해금 조건/효과/재사용 시간','아이템/등급/획득처/옵션','레벨/경험치/성장 수치/해금 요소'],
+ '회귀·빙의·환생':['원래 생애/사건/후회/기억 범위','바뀐 미래/개입 시점/예상/실제 결과','정체/원래 인물/들킬 단서/아는 사람'],
+ '일상·힐링':['일과/시간대/습관/작은 변화','단골 장소/풍경/사람들/추억','회복/상처/위로의 계기/나아진 점'],
+ '청춘·학원':['학교생활/학년과 반/시간표/학교 규칙','교우 관계/무리/갈등/화해','성장/목표/실패/배운 점','학교 행사/일정/참여자/전환점'],
+ '가족·드라마':['가족사/세대/공동 기억/엇갈린 기억','비밀/아는 사람/감춘 이유/폭로 이후','갈등/각자의 요구/양보/관계 변화'],
+ '스포츠':['선수/포지션/기록/약점','경기/상대/전술/점수와 승부처','훈련/목표/훈련량/성과와 부상'],
+ '연예계':['활동 일정/프로젝트/역할/성과','팬덤/반응/여론 변화/계기','기획사/계약/이해관계/갈등'],
+ '직장·기업':['조직도/부서/보고 관계/실권자','프로젝트/목표/마감/장애물','협상/이해관계/제안/결론'],
+ '의학':['증례/증상/검사 결과/경과','의료진/전문 분야/담당 역할/갈등','고증/장면/확인할 내용/참고 자료'],
+ '법정':['사건 쟁점/사실관계/양측 주장/판단','증거/출처/입증할 사실/반박','증인/증언/모순/반대신문'],
+ '전쟁·밀리터리':['부대/지휘관/병력/장비','작전/목표/지형/계획/실제 결과','보급/경로/소요량/차질'],
+ '코미디':['농담/사전 설정/기대/반전','반복 개그/첫 등장/변주/회수','소동/발단/오해의 확대/수습'],
+ '순문학':['모티프/이미지/반복 위치/의미 변화','화자/거리감/신뢰도/문체','주제 의식/질문/대비 장면/여백'],
+ '동화·아동':['독자 연령/어휘 수준/문장 길이/주의할 표현','모험/목표/도움/극복','상상 친구/특징/약속/전하고 싶은 마음'],
+ '에세이·회고록':['기억/시기와 장소/감각/지금의 해석','소재/관찰/개인적 경험/통찰','사실 확인/출처/확인 여부/익명 처리'],
+ '사용자 지정':['자유 기록/핵심 내용/관련 자료/남은 질문']
+ }
+ for(const name of Object.keys(genres)){
+  if(!Object.hasOwn(presets,name))presets[name]=['로맨스 판타지','회귀·빙의·환생'].includes(name)?presets['정통 판타지']:presets['일반 소설']
+ }
+ function genreNotes(selected,filter='',query=''){
+  const primary=layout.value.genre||'사용자 지정'
+  selected=selected||primary
+  sheet('장르 노트')
+  const controls=row(panel),picker=make(controls,'select')
+  picker.setAttribute('aria-label','노트 장르')
+  const notes=studio.items().filter(x=>x.kind==='세계관')
+  const entries=g=>notes.filter(x=>x.분류?.startsWith(g+' · '))
+  for(const g of [primary,...Object.keys(genres).filter(g=>g!==primary)]){
+   const n=entries(g).length
+   picker.add(new Option(g+(g===primary?' (대표)':'')+(n?'  '+n:''),g))
+  }
+  picker.value=selected
+  picker.onchange=()=>genreNotes(picker.value)
+  action(controls,'대표 장르 설정',()=>settings(true))
+  make(panel,'small','다른 장르의 양식도 함께 쓸 수 있어요. 저장한 노트는 세계관에서도 열립니다.')
+  const items=entries(selected),grid=make(panel,'div','','uTiles')
+  const prefix=selected+' · '
+  const templates=new Map(genres[selected].map(v=>{const [k,...fields]=v.split('/');return [k,fields]}))
+  for(const x of items){
+   const k=x.분류.slice(prefix.length)
+   if(!templates.has(k))templates.set(k,[])
+  }
+  function open(k,x){
+   const back=root
+   panel.close()
+   studio.edit('세계관',x||{},{분류:prefix+k,설명:(templates.get(k)||[]).map(s=>'【'+s+'】\n').join('\n')})
+   $('formTitle').textContent=prefix+k+(x?' 수정':' 추가')
+   $('record').addEventListener('close',()=>{if(root===back)genreNotes(selected,filter,query)},{once:true})
+  }
+  for(const [k,fields] of templates){
+   const b=action(grid,'＋ '+k,()=>open(k))
+   if(fields.length)make(b,'p',fields.join(' · '))
+  }
+  action(panel,'＋ 직접 분류 만들기',()=>{
+   const k=prompt('새 분류 이름')?.trim()
+   if(k)open(k)
+  })
+  make(panel,'h3','저장한 노트 · '+items.length)
+  const category=make(panel,'select')
+  category.setAttribute('aria-label','노트 분류')
+  category.add(new Option('전체 분류',''))
+  for(const k of templates.keys())category.add(new Option(k,k))
+  category.value=templates.has(filter)?filter:''
+  const search=make(panel,'input')
+  search.type='search';search.placeholder='제목, 설명, 태그 검색';search.value=query
+  const list=make(panel,'div')
+  function render(){
+   filter=category.value;query=search.value
+   list.replaceChildren()
+   for(const x of items){
+    const k=x.분류.slice(prefix.length)
+    if(filter&&filter!==k||![x.name,x.설명,x.태그].join(' ').toLowerCase().includes(query.trim().toLowerCase()))continue
+    action(list,k+'　'+x.name,()=>open(k,x),'uItem')
+   }
+   if(!list.childElementCount)make(list,'p',items.length?'조건에 맞는 노트가 없습니다.':'위에서 양식을 선택해 첫 노트를 작성하세요.')
+  }
+  search.oninput=category.onchange=render;render()
+ }
  let layout={revision:0,value:{}},category='집필',owner,seen=[],request=0
  const visible=k=>!(layout.value.off||[]).includes(k)
  window.menuVisible=visible
@@ -112,7 +208,7 @@
   if(['복선 분석','정보 추적 분석','오류 탐지'].includes(k))return window.reviewRange(k.replace('정보 추적 분석','정보 추적'))
   if(k==='범위 분석')return window.reviewRange('설정 추출')
   if(groups.AI.includes(k))return writerAI.launch(k)
-  const actions={...shortcuts,'서재':click('goHome'),'백업 및 복구':click('archives'),'작품별 기능':settings,'집중 모드':()=>change('집중'),'세계지도':click('atlasOpen'),'판타지 설정':()=>window.atlasOpen(fantasy.find(visible)),'집필 목표':shortcuts['집필 통계'],'세계관 백과사전':bible,'인물별 정보':()=>profile(),'새 회차':run(()=>create('회차')),'장면 추가':run(()=>create('장면')),'찾아 바꾸기':()=>{
+  const actions={...shortcuts,'장르 노트':()=>genreNotes(),'서재':click('goHome'),'백업 및 복구':click('archives'),'작품별 기능':settings,'집중 모드':()=>change('집중'),'세계지도':click('atlasOpen'),'판타지 설정':()=>window.atlasOpen(fantasy.find(visible)),'집필 목표':shortcuts['집필 통계'],'세계관 백과사전':bible,'인물별 정보':()=>profile(),'새 회차':run(()=>create('회차')),'장면 추가':run(()=>create('장면')),'찾아 바꾸기':()=>{
    studio.show('');B.classList.remove('hideR');B.classList.add('drawerR');$('query').closest('details').open=true;$('query').focus()
   },'최근 작업':()=>{
    sheet(k)
@@ -127,22 +223,26 @@
   panel.close()
   return run(async()=>{await openNode(id);const i=body.value.toLowerCase().indexOf(q.toLowerCase());if(q&&i>=0){body.focus();body.setSelectionRange(i,i+q.length);body.scrollTop=Math.max(0,body.scrollHeight*i/body.value.length-body.clientHeight/3)}})()
  }
- function settings(){
+ function settings(returnToNotes=false){
   sheet('작품별 기능')
   make(panel,'p','장르에 맞게 시작하고 필요한 메뉴만 남기세요. 숨겨도 데이터는 유지됩니다.')
-  const genre=make(panel,'select')
+  const genre=make(panel,'select');genre.setAttribute('aria-label','대표 장르')
   for(const k of Object.keys(presets))genre.add(new Option(k))
   genre.value=layout.value.genre||'사용자 지정'
+  const preview=make(panel,'p')
+  const updatePreview=()=>preview.textContent='장르 노트　'+genres[genre.value].map(s=>s.split('/')[0]).join(' · ')
+  updatePreview()
   const grid=make(panel,'div','','uTiles'),checks={}
-  for(const k of ['AI','등장인물','인물 관계도','세계지도',...groups.스토리,...fantasy,'자유연재']){
+  for(const k of ['AI','등장인물','인물 관계도','세계지도',...groups.스토리.slice(1),...fantasy,'자유연재']){
    const l=make(grid,'label'),c=make(l,'input');c.type='checkbox';c.checked=visible(k);checks[k]=c;l.append(k)
   }
-  genre.onchange=()=>{for(const [k,c] of Object.entries(checks))c.checked=!presets[genre.value].includes(k)}
+  genre.onchange=()=>{updatePreview();for(const [k,c] of Object.entries(checks))if(fantasy.includes(k))c.checked=!presets[genre.value].includes(k)}
   const save=action(panel,'구성 저장',async()=>{
    save.disabled=true
    try{
     layout=await api('prod-put',{node:root,kind:'layout',revision:layout.revision,value:{genre:genre.value,off:Object.keys(checks).filter(k=>!checks[k].checked)}})
     panel.close();category='집필';studio.show('');paint()
+    if(returnToNotes===true)genreNotes()
    }finally{save.disabled=false}
   },'primary')
  }
@@ -233,8 +333,8 @@
   function refresh(){
    clearTimeout(timer);results.replaceChildren()
    const q=input.value.trim()
-   const keys=q?[...Object.entries(groups).filter(([k])=>visible(k)).flatMap(([,v])=>v),...fantasy]:['새 회차','세계관 백과사전','플롯 보드','AI 채팅','백업 및 복구','작품별 기능']
-   for(const k of keys.filter(k=>allowed(k)&&k.replaceAll(' ','').includes(q.replaceAll(' ',''))))action(results,'↗　'+k,()=>dispatch(k),'uItem')
+   const keys=q?[...Object.entries(groups).filter(([k])=>visible(k)).flatMap(([,v])=>v),...fantasy]:['새 회차','장르 노트','세계관 백과사전','플롯 보드','AI 채팅','백업 및 복구','작품별 기능']
+   for(const k of [...new Set(keys)].filter(k=>allowed(k)&&k.replaceAll(' ','').includes(q.replaceAll(' ',''))))action(results,'↗　'+k,()=>dispatch(k),'uItem')
    if(!q)return
    matches(results,q,rows)
    const hits=make(results,'div')

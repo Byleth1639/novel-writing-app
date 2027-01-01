@@ -168,17 +168,13 @@ def handle(db,op,p):
             raise ValueError('대화가 변경되었습니다. 다시 열어 주세요.')
         return True
     if op=='shelf':
-        books=[dict(row) for row in db.execute('''WITH RECURSIVE library(id,root) AS (
+        return [dict(row) for row in db.execute('''WITH RECURSIVE library(id,root) AS (
             SELECT id,id FROM nodes WHERE parent IS NULL
             UNION ALL SELECT n.id,l.root FROM nodes n JOIN library l ON n.parent=l.id)
             SELECT root AS id, p.title AS title, sum(length(n.body)) AS chars,
                    sum(n.kind='회차') AS episodes, sum(n.kind='장면') AS scenes
             FROM library l JOIN nodes n ON n.id=l.id JOIN nodes p ON p.id=l.root
             GROUP BY l.root ORDER BY l.root DESC''')]
-        if p.get('genres'):
-            for book in books:
-                book['genre']=extra(db,book['id'],'layout')['value'].get('genre','')
-        return books
     if op=='overview':return dashboard(db,p['project'])
     if op=='put':
         if p['kind']=='summary':

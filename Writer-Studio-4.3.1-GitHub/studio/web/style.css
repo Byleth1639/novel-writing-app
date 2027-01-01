@@ -502,3 +502,12 @@ body.focus>header,.focus #workspace .bar,.focus #workspace footer,.focus #previe
 .distribution .entry{padding:10px 0;overflow-wrap:anywhere}
 .distribution small{line-height:1.6}
 @media(max-width:700px){.publish{grid-template-columns:1fr}}
+
+/* Per-project genre selection */
+.genreDialog input{width:100%;padding:13px}
+.genreGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:6px;max-height:34dvh;overflow:auto;padding:4px}
+.genreGrid button{border:1px solid var(--border);border-radius:9px;background:var(--paper);font-size:13px;padding:10px 4px;min-height:40px}
+.genreGrid button[aria-pressed=true]{background:var(--active);border-color:var(--accent);color:var(--accent);font-weight:bold}
+.genreGrid button[aria-pressed=true]::before{content:'✓ '}
+.genreDialog .uRow{justify-content:flex-end;align-items:baseline}
+.genrePreview{font-size:13px;line-height:1.7;color:var(--muted)}

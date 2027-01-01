@@ -154,11 +154,23 @@ function ask(message,label,value=null){
   })
 }
 async function create(kind){
-  const name=await ask(kind==='프로젝트'?'새 작품 제목':kind+' 이름','만들기',kind==='프로젝트'?'제목 없는 작품':'새 '+kind)
-  if(name?.trim()){
-    await openNode(await api('new',{kind,title:name,id:kind==='프로젝트'?null:current.id}))
-    if(kind==='프로젝트')window.layoutSettings()
+  if(kind==='프로젝트'){
+    const book=await window.newBookDetails()
+    if(!book)return
+    const node=await api('new',{kind,title:book.title,id:null})
+    try{
+      await api('prod-put',{node,kind:'layout',revision:0,value:book.value})
+    }catch(e){
+      await openNode(node)
+      window.layoutSettings()
+      alert('작품이 생성됐지만 장르 저장에 실패했습니다. 작품별 기능에서 다시 선택해 주세요. '+e.message)
+      return
+    }
+    await openNode(node)
+    return
   }
+  const name=await ask(kind+' 이름','만들기','새 '+kind)
+  if(name?.trim())await openNode(await api('new',{kind,title:name,id:current.id}))
 }
 bind('project',()=>create('프로젝트'))
 $('start').onclick=$('project').onclick

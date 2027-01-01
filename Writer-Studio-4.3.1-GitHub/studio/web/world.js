@@ -223,8 +223,8 @@ function overview(p){
 function render(){
  modal.replaceChildren();point=null
  const map=maps.includes(kind),top=el(modal,'div','','aLine aTop')
- el(top,'b',map?'세계지도':'판타지 설정')
- if(map?tabs.slice(0,-3).some(k=>window.menuVisible(k)):window.menuVisible('세계지도'))btn(top,map?'판타지 설정 ↗':'세계지도 ↗',()=>go(map?tabs.slice(0,-3).find(k=>window.menuVisible(k)):'장소'))
+ el(top,'b',map?'세계지도':'세부 설정')
+ if(map?tabs.slice(0,-3).some(k=>window.menuVisible(k)):window.menuVisible('세계지도'))btn(top,map?'세부 설정 ↗':'세계지도 ↗',()=>go(map?tabs.slice(0,-3).find(k=>window.menuVisible(k)):'장소'))
  notice=el(top,'small','')
  el(top,'span','조회 기준')
  const filter=pick(top,[['','전체 회차'],...episodes],cut,v=>{

@@ -150,6 +150,7 @@ const production=(()=>{
   }
 
   const publishNow=btn(document.querySelector('footer'),'연재하기 ↗',()=>panel('자유연재',release),'primary')
+  publishNow.id='publishShortcut'
   $('remove').before(publishNow)
   async function release(){
     const {episodes}=await overview()
@@ -650,7 +651,7 @@ const production=(()=>{
     const row=make(main,'div','','row')
     btn(row,'현재 원고로',()=>{box.close();$('pages').firstChild.click()})
     btn(row,'집필 통계',()=>panel('집필 통계',stats))
-    btn(row,'연재 준비',()=>panel('자유연재',release))
+    if(window.menuVisible('자유연재'))btn(row,'연재 준비',()=>panel('자유연재',release))
     btn(row,'회차 요약',()=>panel('회차 요약',summaries))
     const upcoming=data.episodes.filter(x=>x.value.state==='연재 예정').sort((a,b)=>a.value.date.localeCompare(b.value.date))
     make(main,'h3','연재 예정')

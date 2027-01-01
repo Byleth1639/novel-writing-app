@@ -1,3 +1,4 @@
+import base64
 import semantics
 import json
 import re
@@ -88,6 +89,21 @@ def validate(kind,v):
     if kind=='layout':
         if not isinstance(v.get('genre'),str) or not isinstance(v.get('off'),list) or not all(isinstance(k,str) for k in v['off']) or len(json.dumps(v))>12000:
             raise ValueError('메뉴 설정을 확인하세요.')
+    elif kind=='cover':
+        if not v:return  # Use the automatically assigned cover.
+        if (set(v)!={'scene','edition','image'} or type(v['scene']) is not int
+                or not 0<=v['scene']<24
+                or v['edition'] not in ('dusk','linen','arch','poster','portrait','dawn','stamp')
+                or not isinstance(v['image'],str)):
+            raise ValueError('표지 설정을 확인하세요.')
+        image=v['image']
+        if image:
+            prefix='data:image/jpeg;base64,'
+            if len(image)>330000 or not image.startswith(prefix):
+                raise ValueError('표지 이미지를 확인하세요.')
+            raw=base64.b64decode(image[len(prefix):],validate=True)
+            if not raw.startswith(b'\xff\xd8\xff') or not raw.endswith(b'\xff\xd9'):
+                raise ValueError('표지 이미지를 확인하세요.')
     elif kind=='fantasy':
         from fantasy import validate_world
         validate_world(v)
@@ -120,6 +136,8 @@ def validate(kind,v):
 
 def put(db,p):
     node,kind,v=p['node'],p['kind'],p['value']
+    if kind=='cover' and not db.execute('SELECT 1 FROM nodes WHERE id=? AND parent IS NULL',(node,)).fetchone():
+        raise ValueError('작품을 확인하세요.')
     validate(kind,v)
     if p['revision']!=extra(db,node,kind)['revision']:raise ValueError('다른 창에서 변경했습니다. 다시 열어 주세요.')
     db.execute('INSERT OR REPLACE INTO extras VALUES(?,?,?,?)',(node,kind,p['revision']+1,json.dumps(v,ensure_ascii=False)))
@@ -178,6 +196,9 @@ def handle(db,op,p):
         if p.get('genres'):
             for book in books:
                 book['genre']=extra(db,book['id'],'layout')['value'].get('genre','')
+        if p.get('covers'):
+            for book in books:
+                book['cover']=extra(db,book['id'],'cover')
         return books
     if op=='overview':return dashboard(db,p['project'])
     if op=='put':

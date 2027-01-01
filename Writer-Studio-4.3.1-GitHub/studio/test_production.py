@@ -31,6 +31,24 @@ class Phase4(unittest.TestCase):
         self.addCleanup(self.db.close)
         seed(self.db)
 
+    def test_project_cover(self):
+        cover=dict(scene=23,edition='arch',image='')
+        req=dict(kind='cover',node=1,revision=0,value=cover)
+        production.put(self.db,req)
+        with self.assertRaises(ValueError):production.put(self.db,req)
+        copy=archives.restore(self.db,archives.pack(self.db,1))
+        self.assertEqual(production.extra(self.db,copy,'cover')['value'],cover)
+        production.put(self.db,dict(req,revision=1,value={}))
+        shelf=production.handle(self.db,'shelf',dict(covers=True))
+        values={b['id']:b['cover']['value'] for b in shelf}
+        self.assertEqual(values,{1:{},copy:cover})
+        with self.assertRaises(ValueError):production.put(self.db,dict(req,node=2))
+        for edit in [dict(scene=24),dict(scene=-1),dict(edition='unknown'),
+                     dict(image='data:image/svg+xml;base64,AAAA'),
+                     dict(image='data:image/jpeg;base64,AAAA')]:
+            with self.assertRaises(ValueError):
+                production.put(self.db,dict(req,revision=2,value=dict(cover,**edit)))
+
     def test_reader(self):
         for engine in ['Mac','OpenAI']:
             p=dict(mode='독자 시점',engine=engine,question='미래의 비밀',history='비밀',selection='비밀',project=1,node=3)

@@ -589,3 +589,18 @@ button:focus-visible,summary:focus-visible,select:focus-visible{outline:2px soli
  #aiBox.chatting #conversation{min-height:74px;flex-basis:74px}
  #aiBox .aiTop,#aiBox #modeBar{padding-block:5px}
 }
+
+/* Start a conversation directly from the writing desk. */
+#chatDock{display:flex;align-items:center;gap:10px;flex:none;margin:6px auto 12px;width:min(760px,94%);padding:6px 7px 6px 16px;background:var(--bg);border:1px solid var(--border);border-radius:16px}
+#chatDock:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px var(--active)}
+#chatDock label{color:var(--accent);font-weight:700;white-space:nowrap;cursor:text}
+#chatDock input{flex:1;min-width:0;border:0;background:transparent;font-size:15px;padding:9px;outline:none}
+#chatDock button{white-space:nowrap;padding:10px 14px;border-radius:11px}
+body.focus #chatDock{display:none}
+#aiBox.chatting #questionAI{background:var(--paper);border:1px solid var(--accent)}
+@media(max-width:600px){
+ #chatDock{margin-block:4px 6px;gap:4px;padding:4px 5px 4px 9px}
+ #chatDock label{font-size:12px}
+ #chatDock input{font-size:16px;padding:7px 4px}
+ #chatDock button{font-size:12px;padding:10px}
+}

@@ -17,6 +17,26 @@ const writerAI=(()=>{
     '표현 추천':['유의어','반의어','감정 표현','행동 묘사','상황별 표현','인물 이름','국가 및 지명','마법 및 기술 이름','무기 및 아이템 이름']
   }
   let selectionStart=0,mode='AI 채팅',project,seq=0,chat=[],selection='',timer,pending,available
+  const dock=document.createElement('form')
+  dock.id='chatDock'
+  $('workspace').querySelector('footer').before(dock)
+  const dockLabel=el(dock,'label','✧ AI 채팅')
+  const quickQuestion=el(dock,'input')
+  quickQuestion.id='quickQuestion'
+  dockLabel.htmlFor=quickQuestion.id
+  quickQuestion.placeholder='AI에게 질문하기…'
+  quickQuestion.maxLength=750
+  quickQuestion.autocomplete='off'
+  const openChat=el(dock,'button','대화 열기','primary')
+  openChat.type='submit'
+  quickQuestion.oninput=()=>{openChat.textContent=quickQuestion.value.trim()?'질문 확인 ↗':'대화 열기'}
+  dock.onsubmit=async e=>{
+    e.preventDefault()
+    if(working||busy||box.open)return
+    openChat.disabled=true
+    try{await launch('AI 채팅',quickQuestion.value.trim())}
+    finally{openChat.disabled=false}
+  }
   function el(p,tag,text='',cls=''){
     const e=document.createElement(tag)
     e.textContent=text
@@ -51,6 +71,7 @@ const writerAI=(()=>{
     clear()
     if(project!==root||!current){
       project=root
+      quickQuestion.value='';quickQuestion.oninput()
       thread='';revision=0;unsaved=false;listing++;draft=''
       $('directChat').checked=false
       chat=[]
@@ -65,7 +86,7 @@ const writerAI=(()=>{
     const s=await api('ai-status',{project:id})
     if(root!==id||working)return
     available=s
-    if(!pending)$('assistant').textContent=s.mac||s.cloud?'✧ AI 채팅':'✧ 원고 검색'
+    if(!pending)$('assistant').textContent='✧ AI 채팅'
     $('connection').textContent=s.mac?'● Mac AI 사용 가능':s.cloud?s.provider+' 키 설정됨':'AI 미연결 · 원고 검색 가능'
     $('retrievalMode').options[1].disabled=!s.neural
     if(!s.neural)$('retrievalMode').value='keyword'
@@ -75,7 +96,7 @@ const writerAI=(()=>{
     if(s.cloud)engine.add(new Option(s.provider+' · '+s.model,s.provider))
     if(!engine.options.length)engine.add(new Option('원고 검색만 가능','검색'))
     if([...engine.options].some(o=>o.value===old))engine.value=old
-    $('usage').hidden=!s.cloud||mode==='원고 검색'
+    $('usage').hidden=!s.cloud||mode==='원고 검색'||s.chatOnly
     const stats=$('metrics')
     stats.textContent=s.cloud?'작품 누적 '+s.calls+'회 · '+s.tokens.toLocaleString()+' 토큰':'외부 AI 미연결'
     if(s.provider==='Groq'){
@@ -97,10 +118,11 @@ const writerAI=(()=>{
     window.proofMode?.(k)
     tool.value=k
     for(const opt of tool.options)opt.hidden=opt.value==='말투 분석'&&!window.menuVisible('등장인물')
-    $('rangeAction').hidden=['원고 검색','표현 추천'].includes(k)
+    const restricted=available?.chatOnly&&k!=='AI 채팅'&&k!=='원고 검색'
+    $('rangeAction').hidden=['원고 검색','표현 추천'].includes(k)||!!(available?.chatOnly&&k==='AI 채팅')
     $('usage').open=false
-    $('usage').hidden=!available?.cloud||k==='원고 검색'
-    $('engine').hidden=k==='원고 검색'
+    $('usage').hidden=!available?.cloud||k==='원고 검색'||!!available?.chatOnly
+    $('engine').hidden=k==='원고 검색'||!!restricted
     $('retrievalMode').hidden=k!=='원고 검색'
     input.hidden=k==='독자 시점'
     $('selectionLabel').hidden=input.hidden||!selection.trim()
@@ -119,21 +141,21 @@ const writerAI=(()=>{
     $('localReview').hidden=!['문장 교정','충돌 감지','말투 분석'].includes(k)
     $('localReview').textContent=k==='말투 분석'?'대사 통계 보기':'기본 규칙 점검'
     engine.disabled=k==='원고 검색'
-    $('runAI').hidden=engine.value==='검색'&&k!=='원고 검색'
+    $('runAI').hidden=!!restricted||engine.value==='검색'&&k!=='원고 검색'
     $('runAI').textContent=k==='원고 검색'?'작품 검색':['Groq','OpenAI'].includes(engine.value)?'전송 범위 확인':'기기에서 분석'
     const offline=$('runAI').hidden
     if(offline){
-      state.textContent='AI 미연결 · 원고 검색과 기본 점검은 사용할 수 있어요.'
+      state.textContent=restricted?'회원 계정은 AI 채팅과 기본 점검을 이용할 수 있어요.':'AI 미연결 · 원고 검색과 기본 점검은 사용할 수 있어요.'
       if(k!=='AI 채팅')button(state,'원고 검색',()=>switchMode('원고 검색'))
     }
     input.disabled=offline&&k!=='말투 분석'
-    if(offline&&k==='AI 채팅')input.hidden=true
+    if(offline&&k==='AI 채팅'){input.hidden=false;input.disabled=false}
     $('localReview').classList.toggle('primary',offline)
     $('aiPage').scrollTop=0
     if(k==='AI 채팅'){
       input.value=draft
       scope()
-      input.placeholder='작품에 대해 질문하세요'
+      input.placeholder='AI에게 질문하기…'
       chatLog()
       listThreads().catch(e=>state.textContent=e.message)
       input.focus()
@@ -186,7 +208,7 @@ const writerAI=(()=>{
     working=on
     $('conversation').inert=on
     for(const id of ['threads','newThread','clearChat','questionAI','directChat','runAI','engine','useSelected','aiClose'])$(id).disabled=on
-    if(!on&&engine.value==='검색'&&mode==='AI 채팅')input.disabled=true
+
     $('modeBar').inert=on
     $('clearChat').disabled=on||!thread
     box.setAttribute('aria-busy',String(on))
@@ -261,7 +283,7 @@ const writerAI=(()=>{
     if(!question)throw Error('질문을 입력하세요.')
     if(Array.from(question).length>750)throw Error('질문을 750자 이내로 줄여 주세요.')
     const area=['현재 장면','현재 회차','현재 권','선택한 문장','전체 원고'].find(x=>question.includes(x))
-    if(area){
+    if(area&&!available?.chatOnly){
       const task=['복선 분석','오류 탐지','설정 추출','정보 추적','충돌 감지','말투 분석','문장 교정','독자 시점'].find(x=>question.includes(x))||'AI 채팅'
       if(confirm(area+' 범위로 '+task+' 검토 창을 열까요?'))return window.reviewRange(task,area,question)
     }
@@ -324,6 +346,7 @@ const writerAI=(()=>{
       input.disabled=false
       input.focus()
       button(out,'취소',()=>{clear();input.focus()})
+      $('runAI').scrollIntoView({block:'nearest'})
     }finally{chatLock(false)}
   }
   function diff(p,a,b){
@@ -517,7 +540,7 @@ const writerAI=(()=>{
   for(const k of Object.keys(modes))tool.add(new Option(k))
   tool.onchange=()=>switchMode(tool.value)
 
-  async function launch(requested){
+  async function launch(requested,question=''){
     if(busy||working)return
     if(!current){$('status').textContent='작품을 먼저 만들어 주세요.';return}
     selectionStart=Array.from(body.value.slice(0,body.selectionStart)).length
@@ -525,6 +548,9 @@ const writerAI=(()=>{
     $('selectionLabel').hidden=!selection.trim()
     $('useSelected').checked=!!selection.trim()
     if(box.open)return
+    input.disabled=true
+    $('runAI').disabled=true
+    $('aiPage').inert=true
     box.showModal()
     $('modeBar').inert=true
     state.textContent='작품 불러오는 중…'
@@ -532,10 +558,17 @@ const writerAI=(()=>{
       await flush()
       await refresh()
       if(!box.open)return
-      switchMode(pending&&!requested?'설정 추출':requested||(engine.value==='검색'?'원고 검색':'AI 채팅'))
+      $('aiPage').inert=false
+      switchMode(pending&&!requested?'설정 추출':requested||'AI 채팅')
+      if(question&&mode==='AI 채팅'){
+        input.value=question
+        quickQuestion.value='';quickQuestion.oninput()
+        input.focus()
+        if(engine.value!=='검색')await sendChat()
+      }
       if(pending&&!requested){render(pending.plan,pending.result,pending.req);pending=null}
-      $('assistant').textContent=engine.value==='검색'?'✧ 원고 검색':'✧ AI 채팅'
-    }catch(e){state.textContent=e.message}finally{if(!working)$('modeBar').inert=false}
+      $('assistant').textContent='✧ AI 채팅'
+    }catch(e){state.textContent=e.message}finally{$('aiPage').inert=false;if(!working)$('modeBar').inert=false}
   }
   $('assistant').onclick=()=>launch()
   $('runAI').onclick=()=>(approve?approve():execute()).catch(e=>state.textContent=e.message)
@@ -761,7 +794,8 @@ const writerAI=(()=>{
   window.reviewRange=async(requested,area='전체 원고',question='')=>{
     if(active)throw Error('마지막 요청 처리 중입니다. 잠시 후 다시 여세요.')
     await flush()
-    cloudReady=(await api('ai-status',{project:root})).provider
+    const status=await api('ai-status',{project:root})
+    cloudReady=status.chatOnly?null:status.provider
     $('aiBox').close()
     for(const opt of mode.options){
       const feature={'복선 분석':'복선','말투 분석':'등장인물','정보 추적':'정보 추적'}[opt.value]

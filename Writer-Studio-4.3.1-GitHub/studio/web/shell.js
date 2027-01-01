@@ -257,7 +257,7 @@
    make(section,'summary',name)
    for(const k of items)action(section,k,()=>dispatch(k))
   }
-  for(const k of ['assistant','assistLinks','connection'])$(k).hidden=!visible('AI')
+  for(const k of ['assistant','assistLinks','connection','chatDock'])$(k).hidden=!visible('AI')
   info.hidden=!visible('AI')
   for(const b of $('assistLinks').children)b.hidden=!allowed(b.textContent)
   $('autoLocal').disabled=!visible('AI')

@@ -253,9 +253,80 @@ const production=(()=>{
     function ready(){
       if(!episode||episode.id!==+choice.value||!text.trim())throw Error('회차와 본문을 확인하세요.')
     }
-    const setup=make(publish,'div')
-    publish.prepend(setup)
-    make(setup,'b','연재하려면 Writer Studio Connect를 설치하세요')
+    async function bookmark(){
+      try{
+        if(location.protocol!=='https:'||!/(^|\.)(munpia|novelpia)\.com$/.test(location.hostname))throw Error('문피아 또는 노벨피아 글쓰기 화면에서 실행하세요.')
+        const parse=s=>{
+          if(!s.startsWith('WS-DRAFT-1:'))throw Error('Studio에서 자동 입력용 새 탭 열기를 다시 누르세요.')
+          const p=JSON.parse(s.slice(11))
+          if(p.url!==location.href||Date.now()>p.until||!p.title||!p.text)throw Error('주소가 다르거나 10분이 지났습니다. 글쓰기 주소를 확인하세요.')
+          return p
+        }
+        const run=s=>{
+          const p=parse(s)
+          const find=selector=>{
+            const nodes=Array.from(document.querySelectorAll(selector)).filter(e=>e.getClientRects().length&&!e.disabled&&!e.readOnly)
+            if(nodes.length!==1)throw Error('입력칸을 구분할 수 없습니다. Studio의 제목·본문 복사를 이용하세요.')
+            return nodes[0]
+          }
+          const a=find('input[placeholder*="제목"],input[name*="title" i],input[name*="subject" i],input[id*="title" i]')
+          const b=find('textarea:not([placeholder*="댓글"]):not([placeholder*="작가"]),[contenteditable=true]')
+          const read=e=>e.isContentEditable?e.innerText:e.value
+          const pairs=[[a,p.title],[b,p.text]]
+          if(a.type!=='text'||pairs.some(([e,v])=>read(e).trim()||e.querySelector('img,video')||e.maxLength>=0&&v.length>e.maxLength))throw Error('빈 양식과 글자 수 제한을 확인하세요. 입력을 중단했습니다.')
+          for(const [e,v] of pairs){
+            if(!e.isConnected||read(e).trim())throw Error('양식이 변경되었습니다. 입력 내용을 확인하세요.')
+            if(e.isContentEditable)e.innerText=v
+            else Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e),'value').set.call(e,v)
+            for(const k of ['input','change'])e.dispatchEvent(new Event(k,{bubbles:true}))
+          }
+          if(pairs.some(([e,v])=>!e.isConnected||read(e).replace(/\r/g,'')!==v.replace(/\r/g,'')))throw Error('원문과 입력 결과를 비교하세요.')
+          alert('입력 완료 · 작품과 문단을 확인한 후 직접 등록하세요.')
+        }
+        let value
+        try{value=await navigator.clipboard.readText()}catch{
+          const d=document.createElement('dialog'),t=document.createElement('textarea'),c=document.createElement('button')
+          t.placeholder='여기에 ⌘V 또는 Ctrl+V';c.textContent='취소';c.type='button';c.onclick=()=>d.close()
+          d.append('Writer Studio · 원고 붙여넣기',t,c);document.body.append(d)
+          d.onclose=()=>d.remove()
+          t.onpaste=e=>{e.preventDefault();d.close();try{run(e.clipboardData.getData('text/plain'))}catch(err){alert(err.message)}}
+          d.showModal();t.focus();return
+        }
+        run(value)
+      }catch(err){alert(err.message)}
+    }
+    const mark=make(publish,'details')
+    make(mark,'summary','즐겨찾기 자동 입력 · 처음 한 번 설정')
+    make(mark,'p','아래 링크를 즐겨찾기 바로 드래그하세요. 새 탭에서 이 즐겨찾기를 누른 뒤 클립보드 읽기를 허용하거나 안내창에 붙여넣으세요.')
+    const link=make(mark,'a','✦ Writer Studio 자동 입력')
+    link.href='javascript:'+encodeURIComponent('void ('+bookmark.toString()+')()')
+    link.draggable=true
+    link.onclick=e=>{e.preventDefault();notice.textContent='링크를 브라우저 즐겨찾기 바로 끌어 놓으세요.'}
+    async function copy(value){
+      if(!value.trim())throw Error('복사할 내용이 없습니다.')
+      await navigator.clipboard.writeText(value)
+      notice.textContent='복사 완료'
+    }
+    async function launch(auto){
+      ready()
+      const url=saveAddress()
+      if(auto&&!name.value.trim())throw Error('회차 제목을 입력하세요.')
+      const pending=copy(auto?'WS-DRAFT-1:'+JSON.stringify({url,title:name.value.trim(),text,until:Date.now()+600000}):text)
+      const tab=window.open('about:blank','_blank')
+      if(tab)tab.opener=null
+      try{await pending}catch{tab?.close();throw Error('브라우저의 클립보드 쓰기를 허용하세요.')}
+      if(!tab)throw Error('복사 완료 · 팝업을 허용하고 다시 시도하세요.')
+      tab.location.replace(url)
+    }
+    btn(publish,'자동 입력용 새 탭 열기 ↗',()=>launch(true),'primary')
+    make(publish,'small','새 탭에서 10분 안에 즐겨찾기를 누르세요. 자동 게시되지 않습니다.')
+    btn(publish,'본문 복사하고 새 탭 열기 ↗',()=>launch(false))
+    const simple=make(publish,'div','','row')
+    btn(simple,'제목 복사',()=>copy(name.value))
+    btn(simple,'본문 복사',()=>{ready();return copy(text)})
+    const setup=make(publish,'details')
+    make(setup,'summary','선택 사항 · Chrome 확장 프로그램')
+    make(setup,'b','Writer Studio Connect')
     make(setup,'p','PC·Mac용 Chrome에서 최초 한 번 설정합니다. 확장은 선택한 원고를 글쓰기 탭에 입력하며 게시 버튼은 누르지 않습니다.')
     btn(setup,'① 확장 프로그램 ZIP 다운로드',()=>{
       const bytes=Uint8Array.from(atob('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'),c=>c.charCodeAt(0))
@@ -280,7 +351,7 @@ const production=(()=>{
       document.dispatchEvent(new Event('ws-probe'))
       const ok=document.documentElement.dataset.wsConnect==='1'
       setup.hidden=ok
-      site.hidden=config.hidden=transfer.hidden=guide.hidden=!ok
+      transfer.hidden=guide.hidden=!ok
       return ok
     }
     installed()

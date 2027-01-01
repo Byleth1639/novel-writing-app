@@ -253,31 +253,37 @@ const production=(()=>{
     function ready(){
       if(!episode||episode.id!==+choice.value||!text.trim())throw Error('회차와 본문을 확인하세요.')
     }
-    async function copy(value,label){
-      if(!value.trim())throw Error(label+'이 비어 있습니다.')
-      try{await navigator.clipboard.writeText(value);notice.textContent=label+' 복사 완료 · 새 탭에서 붙여넣으세요.'}
-      catch{
-        const area=make(publish,'textarea')
-        area.readOnly=true;area.value=value;area.focus();area.select()
-        area.onblur=()=>area.remove()
-        notice.textContent='자동 복사 차단 · 선택된 내용을 직접 복사하세요.'
-      }
-    }
-    btn(publish,'본문 복사하고 새 탭 열기 ↗',async()=>{
-      ready()
-      const href=saveAddress()
-      const copied=copy(text,'본문');const tab=window.open('about:blank','_blank')
-      if(!tab)throw Error('팝업을 허용한 뒤 다시 시도하세요.')
-      tab.opener=null
-      const ref=tab.document.createElement('meta')
-      ref.name='referrer';ref.content='no-referrer';tab.document.head.append(ref)
-      await copied
-      tab.location.replace(href)
+    const setup=make(publish,'div')
+    publish.prepend(setup)
+    make(setup,'b','연재하려면 Writer Studio Connect를 설치하세요')
+    make(setup,'p','PC·Mac용 Chrome에서 최초 한 번 설정합니다. 확장은 선택한 원고를 글쓰기 탭에 입력하며 게시 버튼은 누르지 않습니다.')
+    btn(setup,'① 확장 프로그램 ZIP 다운로드',()=>{
+      const bytes=Uint8Array.from(atob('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'),c=>c.charCodeAt(0))
+      download(new Blob([bytes],{type:'application/zip'}),'Writer-Studio-Connect.zip')
     },'primary')
-    const shortcuts=make(publish,'div','','row')
-    btn(shortcuts,'제목 복사',()=>copy(name.value,'제목'))
-    btn(shortcuts,'본문 다시 복사',()=>{ready();return copy(text,'본문')})
-    make(publish,'small','새 탭에서 본문에 ⌘V 또는 Ctrl+V로 붙여넣고, 제목을 입력한 뒤 직접 등록하세요. 자동 게시되지 않습니다.')
+    make(setup,'p','② ZIP을 풀어 폴더를 보관하세요. Chrome 주소창에 chrome://extensions 를 입력하고 개발자 모드를 켜세요.')
+    btn(setup,'설치 페이지 주소 복사',async()=>{await navigator.clipboard.writeText('chrome://extensions');notice.textContent='주소창에 붙여넣으세요.'})
+    make(setup,'p','③ 압축해제된 확장 프로그램을 로드합니다 → manifest.json이 있는 폴더 선택 → 이 페이지 새로고침')
+    btn(setup,'설치 후 새로고침',async()=>{if(await canClose()){await flush();location.reload()}})
+    const transfer=btn(publish,'제목·본문 입력하고 새 탭 열기 ↗',()=>{
+      if(!installed())throw Error('확장 프로그램 설치 후 새로고침하세요.')
+      ready()
+      if(!name.value.trim())throw Error('연재 제목을 입력하세요.')
+      transfer.dataset.draft=JSON.stringify({url:saveAddress(),title:name.value.trim(),text})
+      notice.textContent='새 탭을 열고 있습니다…'
+      setTimeout(()=>{if(transfer.dataset.draft){delete transfer.dataset.draft;notice.textContent='확장 프로그램 설치 및 사이트 접근 권한을 확인하세요.'}},1200)
+    },'primary')
+    transfer.id='wsTransfer'
+    const guide=make(publish,'small','먼저 연재 사이트에 로그인하세요. 새 탭에서 제목과 본문을 확인한 뒤 직접 등록하세요. 입력칸을 찾지 못하면 새 탭의 안내에 따라 빈 칸을 지정하세요.')
+    function installed(){
+      delete document.documentElement.dataset.wsConnect
+      document.dispatchEvent(new Event('ws-probe'))
+      const ok=document.documentElement.dataset.wsConnect==='1'
+      setup.hidden=ok
+      site.hidden=config.hidden=transfer.hidden=guide.hidden=!ok
+      return ok
+    }
+    installed()
     const extra=make(controls,'details')
     make(extra,'summary','문단 정리 · 준비 상태 · 내보내기')
     extra.append(state,date.parentElement,format,width)

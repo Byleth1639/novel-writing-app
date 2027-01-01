@@ -108,6 +108,31 @@ class CloudTest(unittest.TestCase):
         self.login(*self.auth)
         self.assertEqual(self.call('tree').json[0]['title'],'private')
 
+    def test_member_groq_chat(self):
+        self.assertEqual(self.login('chatuser',secrets.token_hex(16),'new').status_code,303)
+        uid=self.db.studio_accounts.find_one({'_id':'chatuser'})['uid']
+        def post(op,**payload):
+            return self.client.post('/'+op,base_url=self.url,
+                headers={'Origin':self.url,'X-Studio':'1','X-Account':uid},data=json.dumps(payload))
+        book=post('new',kind='프로젝트',title='채팅 테스트').json
+        req=dict(node=book,project=book,mode='AI 채팅',engine='Groq',
+                 question='안녕하세요',selection='',selectionStart=0,start=0,history='',searchMode='hybrid')
+        with patch('groq_provider.key',return_value='mock'),patch('groq_provider.generate',
+                return_value=(json.dumps(dict(answer='반갑습니다',findings=[])),{})) as generate:
+            status=post('ai-status',project=book).json
+            self.assertTrue(status['chatOnly'] and status['cloud'])
+            self.assertEqual(status['provider'],'Groq')
+            token=post('ai-preview',**req).json['token']
+            self.assertEqual(post('ai-run',**req,token=token,consent=False).status_code,400)
+            for change in [dict(engine='OpenAI'),dict(mode='설정 추출')]:
+                self.assertEqual(post('ai-run',**dict(req,**change),token=token,consent=True).status_code,400)
+            generate.assert_not_called()
+            answer=post('ai-run',**req,token=token,consent=True)
+            self.assertEqual(answer.json['answer'],'반갑습니다')
+            generate.assert_called_once()
+        with patch('assistant_api.provider',return_value='OpenAI'):
+            self.assertFalse(post('ai-status',project=book).json['cloud'])
+
     def test_signin_redirect(self):
         r=self.login(*self.auth)
         self.assertIn('?signed=',r.location)

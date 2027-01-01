@@ -98,11 +98,18 @@ def create_app(database, origin, username, password):
             if op.startswith('prod-'):
                 return production.handle(db, op[5:], payload)
             if op.startswith('ai-'):
-                if g.uid!='owner' and op in ('ai-run','ai-book-step') and payload.get('engine')!='검색':
-                    raise ValueError('서버 AI는 관리자 전용입니다. 기본 점검을 이용하세요.')
-                if g.uid!='owner' and op=='ai-status':
-                    return dict(cloud=False,provider=None,mac=False,neural=False,limits={},calls=0,tokens=0,cost=0)
-
+                if g.uid!='owner':
+                    # Members may chat via Groq only. Never fall back to a paid provider.
+                    groq=assistant_api.provider()=='Groq'
+                    if op=='ai-status':
+                        status=assistant_api.status(db,payload['project'])
+                        status.update(cloud=groq,provider='Groq' if groq else None,mac=False,
+                                      model=status['model'] if groq else '',limits={},chatOnly=True)
+                        return status
+                    if op in ('ai-run','ai-book-step') and payload.get('engine')!='검색':
+                        if not (groq and op=='ai-run' and payload.get('engine')=='Groq'
+                                and payload.get('mode')=='AI 채팅'):
+                            raise ValueError('회원 계정에서는 Groq 채팅과 기본 점검을 이용할 수 있습니다.')
                 return assistant_api.handle(db, op, payload)
             if op=='delete':
                 children=[r[0] for r in db.execute('''WITH RECURSIVE children(id) AS

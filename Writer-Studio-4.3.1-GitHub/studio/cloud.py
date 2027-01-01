@@ -44,7 +44,7 @@ def create_app(database, origin, username, password):
     @app.after_request
     def headers(response):
         response.headers.update({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
-            'Content-Security-Policy':"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-src https://*.browserbase.com https://browserbase.com; frame-ancestors 'none'; base-uri 'none'"})
+            'Content-Security-Policy':"default-src 'self'; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; style-src 'self' 'unsafe-inline'; frame-src https://*.browserbase.com https://browserbase.com; frame-ancestors 'none'; base-uri 'none'"})
         return response
 
     @app.get('/')

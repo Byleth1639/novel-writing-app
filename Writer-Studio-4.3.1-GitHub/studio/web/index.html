@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="/style.css">
 <body class="atHome">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="wsMark" viewBox="0 0 44 36"><path fill="currentColor" d="M0 4h8l6 21 4-12-3-9h8l6 21 6-21h8L33 33h-8l-4-11-4 11H9z"/></symbol>
+<symbol id="wsMark" viewBox="0 0 44 36"><path fill="currentColor" d="M1 3h8l6 21 5-14-2-7h8l6 21 5-21h6l-9 29h-6l-6-16-5 16h-6Z"/><path fill="var(--tangerine)" d="M39 28l4 4-4 4-4-4Z"/></symbol>
 <symbol id="moon" viewBox="0 0 24 24"><path d="M21 13.3A9 9 0 0110.7 3 9 9 0 1021 13.3Z"/></symbol>
 <symbol id="sunIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
 <symbol id="arrowIcon" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
@@ -13,9 +13,9 @@
 <div id="shelf">
 <div class="shelfTop">
 <svg class="wsMark" aria-label="Writer Studio"><use href="#wsMark"/></svg>
-<b class="homeTab">작품 서재</b><button id="openDesk">집필실</button><button id="homeBackups">백업 및 복구</button>
+<b class="homeTab">작품 서재</b><button id="openDesk">집필실</button><button id="homeBackups" title="백업 및 복구" aria-label="백업 및 복구"><svg class="si" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6M12 7v5l3 2"/></svg><span>백업 및 복구</span></button>
 <button id="homeTheme" aria-label="테마 전환" title="테마 전환"><svg class="si night"><use href="#moon"/></svg><svg class="si daylight"><use href="#sunIcon"/></svg></button>
-<button class="inkBtn" id="newBook"><svg class="si"><use href="#plusIcon"/></svg>새 작품</button>
+<button class="inkBtn" id="newBook" title="새 작품" aria-label="새 작품"><svg class="si"><use href="#plusIcon"/></svg>새 작품</button>
 </div>
 <div class="mast"><h1>Writer Studio<span>.</span></h1><div class="mastDate"><span id="weekDay"></span><time id="today"></time></div></div>
 <div class="panorama">
@@ -31,11 +31,12 @@
 <h2>내 작품 <sup id="shelfCount"></sup></h2>
 <label class="shelfSearch"><svg class="si"><use href="#searchIcon"/></svg><input id="bookSearch" type="search" placeholder="작품 검색" aria-label="작품 검색"></label>
 <select id="bookSort" aria-label="작품 정렬"><option value="latest">최근 열람순</option><option value="title">제목순</option><option value="length">분량순</option></select>
+<div class="switchView"><button data-view="gallery" title="표지 보기" aria-label="표지 보기"><svg class="si" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button><button data-view="list" aria-label="목록 보기" title="목록 보기"><svg class="si" viewBox="0 0 24 24"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg></button></div>
 </div>
 <div id="bookList" aria-live="polite"></div>
-<div class="shelfEnd"><span>WRITER STUDIO　/　4.3</span><button id="goUp">맨 위로 ↑</button></div>
+<div class="shelfEnd"><span>A QUIET PLACE TO WRITE</span><button id="goUp">맨 위로 ↑</button></div>
 </div>
-<header><button id="goHome" title="작품 서재로 돌아가기"><svg class="wsMark"><use href="#wsMark"/></svg>서재</button><button id="left">☰　목록</button><span id="path"></span><small id="status"></small><button id="assistant" class="primary">✧ AI 채팅</button><button id="focusMode">집중 모드</button><button id="theme">◐ 테마</button><button id="right">도구　◫</button></header>
+<header><button id="goHome" title="작품 서재로 돌아가기"><svg class="wsMark"><use href="#wsMark"/></svg>서재</button><button id="left">☰　목록</button><span id="path"></span><small id="status"></small><button id="assistant" class="primary">✧ AI 채팅</button><button id="focusMode">집중 모드</button><button id="theme" title="화면 테마" aria-label="화면 테마"><svg class="si night"><use href="#moon"/></svg><svg class="si daylight"><use href="#sunIcon"/></svg></button><button id="right">도구　◫</button></header>
 <main>
 <nav><div class="row"><b>내 작품</b><button id="project">＋ 새 작품</button></div>
 <select id="projects" aria-label="작품 선택"></select>
@@ -60,7 +61,7 @@
 <button id="typeset" aria-label="글꼴 미리보기 및 편집기 설정" title="글꼴 미리보기 및 편집기 설정">Aa</button>
 <select hidden id="tracking" aria-label="자간"><option value="-0.04em">좁게</option><option value="-0.02em">조금 좁게</option><option value="0em">보통</option><option value="0.04em">조금 넓게</option><option value="0.08em">넓게</option></select>
 <select hidden id="pageWidth" aria-label="원고 너비"><option value="580px">좁게</option><option value="700px">아담하게</option><option value="820px">기본</option><option value="980px">넓게</option><option value="100%">화면 가득</option></select>
-<details class="exportTools"><summary>내보내기</summary><div><select id="format" aria-label="파일 형식"><option>TXT</option><option>MD</option><option>DOCX</option></select><button id="download">다운로드</button></div></details>
+<button id="moreActions" popovertarget="actions" aria-label="원고 메뉴" title="원고 메뉴">•••</button><div id="actions" popover class="floating"><b>내보내기</b><div><select id="format" aria-label="파일 형식"><option>TXT</option><option>MD</option><option>DOCX</option></select><button id="download">다운로드</button></div></div>
 </div>
 <div class="paper"><input id="title" placeholder="제목" aria-label="제목"><textarea id="body" placeholder="이야기를 써 내려가세요…" aria-label="원고"></textarea></div>
 <div id="preview"></div><footer><span id="count"></span><button id="remove">항목 삭제</button></footer>
